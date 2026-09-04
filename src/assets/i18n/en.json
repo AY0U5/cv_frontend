@@ -1,0 +1,44 @@
+{
+  "HERO": {
+    "SIMPLE_TITLE": "Pro Resume Builder",
+    "SIMPLE_SUBTITLE": "Create your resume easily in just a few clicks."
+  },
+  "NAV": {
+    "CREATE_CV": "Get Started"
+  },
+  "AUTH": {
+    "SIGN_IN": "Sign In",
+    "SIGN_IN_TITLE": "Sign In",
+    "SIGN_IN_SUBTITLE": "Access your account to manage your resumes",
+    "FORGOT_PASSWORD_TITLE": "Reset Password",
+    "FORGOT_PASSWORD_SUBTITLE": "Enter your email to receive a password reset code",
+    "EMAIL_LABEL": "Email Address",
+    "PASSWORD_LABEL": "Password",
+    "CODE_LABEL": "6-digit code",
+    "NEW_PASSWORD_LABEL": "New Password",
+    "FORGOT_PASSWORD_LINK": "Forgot password?",
+    "SUBMIT_BUTTON": "Sign In",
+    "SEND_CODE_BUTTON": "Send Code",
+    "CONFIRM_RESET_BUTTON": "Reset Password",
+    "RESET_BUTTON": "Send Reset Link",
+    "BACK_TO_LOGIN": "Back to login",
+    "DONT_HAVE_ACCOUNT": "Don't have an account?",
+    "REGISTER_TITLE": "Create Account",
+    "REGISTER_SUBTITLE": "Join us to build professional resumes",
+    "CONFIRM_PASSWORD_LABEL": "Confirm Password",
+    "REGISTER_BUTTON": "Sign Up",
+    "ALREADY_HAVE_ACCOUNT": "Already have an account?",
+    "INVALID_EMAIL": "Please enter a valid email address",
+    "INVALID_PASSWORD": "Password must be at least 6 characters long",
+    "INVALID_CREDENTIALS": "Invalid email or password",
+    "INVALID_RESET_CODE": "Invalid or expired verification code",
+    "RESET_SENT_SUCCESS": "A password reset email has been sent!",
+    "RESET_CODE_SENT": "If an account exists for that email, a verification code has been sent.",
+    "PASSWORD_RESET_SUCCESS": "Password updated successfully!",
+    "GENERIC_ERROR": "An error occurred, please try again.",
+    "LOADING": "Loading...",
+    "EMAIL_ALREADY_EXISTS": "An account already exists with this email address.",
+    "INVALID_REGISTER_PASSWORD": "At least 8 characters, containing at least 1 letter and 1 number",
+    "PASSWORD_MISMATCH": "Passwords do not match"
+  }
+}

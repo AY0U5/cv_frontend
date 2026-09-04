@@ -1,0 +1,53 @@
+<div class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0d1117] dark:text-[#e6edf3] font-sans transition-colors duration-300 flex flex-col relative">
+
+  <!-- Navbar -->
+  <header class="flex justify-between items-center px-6 py-4 border-b border-slate-200 dark:border-white/10">
+    <div class="text-2xl font-extrabold tracking-tight">
+      <span class="text-sky-500 dark:text-sky-400">CV</span>Craft<span class="text-indigo-500 dark:text-indigo-400">.io</span>
+    </div>
+
+    <!-- Bouton Sign In -->
+    <a routerLink="/sign-in" class="bg-sky-600 text-white hover:bg-sky-700 px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow-sm">
+      {{ 'AUTH.SIGN_IN' | translate }}
+    </a>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col justify-center items-center text-center px-4">
+    <h1 class="text-3xl md:text-5xl font-extrabold mb-4 text-slate-900 dark:text-white">
+      {{ 'HERO.SIMPLE_TITLE' | translate }}
+    </h1>
+    <p class="text-slate-600 dark:text-slate-400 max-w-md mb-8">
+      {{ 'HERO.SIMPLE_SUBTITLE' | translate }}
+    </p>
+    <a routerLink="/builder" class="bg-slate-900 text-white dark:bg-slate-800 border border-transparent dark:border-white/15 px-6 py-3 rounded-xl font-bold hover:bg-slate-800 dark:hover:bg-slate-700 transition-all">
+      {{ 'NAV.CREATE_CV' | translate }}
+    </a>
+  </main>
+
+  <!-- Widget Flottant en bas à droite (2 parties) -->
+  <div class="fixed bottom-6 right-6 z-50 bg-white/80 dark:bg-[#161b22]/80 backdrop-blur-md border border-slate-200 dark:border-white/15 rounded-2xl shadow-2xl p-1.5 flex items-center divide-x divide-slate-200 dark:divide-white/10">
+
+    <!-- Partie 1: Bouton Thème -->
+    <div class="pr-2 pl-1">
+      <button
+        (click)="themeService.toggleTheme()"
+        class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition-all flex items-center justify-center"
+        title="Changer de thème">
+        <span *ngIf="themeService.isDark" class="text-base">☀️</span>
+        <span *ngIf="!themeService.isDark" class="text-base">🌙</span>
+      </button>
+    </div>
+
+    <!-- Partie 2: Bouton Langue Unique (Bascule FR / EN) -->
+    <div class="pl-2">
+      <button
+        (click)="switchLang(currentLang === 'fr' ? 'en' : 'fr')"
+        class="px-3 py-1.5 text-xs font-extrabold rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 hover:bg-sky-500/20 transition-all uppercase tracking-wider">
+        {{ currentLang }}
+      </button>
+    </div>
+
+  </div>
+
+</div>

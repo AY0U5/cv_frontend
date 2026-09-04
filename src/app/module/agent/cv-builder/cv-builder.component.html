@@ -1,0 +1,190 @@
+<div class="h-screen w-full bg-slate-50 dark:bg-[#0e0e11] text-slate-900 dark:text-[#e3e3e3] flex flex-col font-sans transition-colors duration-300 overflow-hidden">
+
+  <!-- Header de l'éditeur -->
+  <header class="h-16 px-6 border-b border-slate-200 dark:border-white/10 flex justify-between items-center bg-white dark:bg-[#131318] shrink-0 z-10">
+    <div class="flex items-center gap-4">
+      <a routerLink="/agent" class="text-slate-400 hover:text-sky-500 transition-colors">
+        <span class="text-xl">←</span>
+      </a>
+      <h1 class="text-lg font-bold">Éditeur de CV</h1>
+    </div>
+    <div class="flex gap-3">
+      <label class="px-4 py-2 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl text-xs font-semibold cursor-pointer border border-slate-200 dark:border-white/10 transition-all">
+        <span>📥 Importer</span>
+        <input type="file" class="hidden" (change)="onFileUpload($event)" accept=".pdf,.docx">
+      </label>
+      <button (click)="generatePDF()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-sky-600/20">
+        📄 Générer PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Conteneur Split-Screen -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
+
+    <!-- COLONNE GAUCHE : Formulaire (Scroll indépendant) -->
+    <section class="w-full lg:w-1/2 h-full overflow-y-auto p-6 border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0e0e11]">
+      <form [formGroup]="cvForm" class="max-w-2xl mx-auto space-y-8">
+
+        <!-- Informations Personnelles -->
+        <div>
+          <h2 class="text-sm font-bold text-sky-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-white/5 pb-2">Informations Personnelles</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">Nom Complet *</label>
+              <input type="text" formControlName="name" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">Email *</label>
+              <input type="email" formControlName="email" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">Téléphone *</label>
+              <input type="text" formControlName="phone" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">Adresse</label>
+              <input type="text" formControlName="address" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">LinkedIn</label>
+              <input type="text" formControlName="linkedin" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1 text-slate-500">GitHub</label>
+              <input type="text" formControlName="github" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Résumé -->
+        <div>
+          <h2 class="text-sm font-bold text-sky-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-white/5 pb-2">Résumé Professionnel</h2>
+          <textarea formControlName="professional_summary" rows="3" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500"></textarea>
+        </div>
+
+        <!-- Expériences -->
+        <div formArrayName="experience">
+          <div class="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-white/5 pb-2">
+            <h2 class="text-sm font-bold text-sky-500 uppercase tracking-wider">Expériences</h2>
+            <button type="button" (click)="addExperience()" class="text-xs text-sky-500 hover:underline">+ Ajouter</button>
+          </div>
+          <div *ngFor="let exp of experienceControls; let i = index" [formGroupName]="i" class="p-4 mb-4 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10 relative">
+            <button type="button" (click)="removeExperience(i)" class="absolute top-3 right-3 text-red-400 hover:text-red-500 text-xs font-bold">✕</button>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+              <div>
+                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Entreprise</label>
+                <input type="text" formControlName="company" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Poste</label>
+                <input type="text" formControlName="position" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Période</label>
+                <input type="text" formControlName="period" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Lieu</label>
+                <input type="text" formControlName="location" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Description</label>
+              <textarea formControlName="description" rows="2" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Éducation -->
+        <div formArrayName="education">
+          <div class="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-white/5 pb-2">
+            <h2 class="text-sm font-bold text-sky-500 uppercase tracking-wider">Formation</h2>
+            <button type="button" (click)="addEducation()" class="text-xs text-sky-500 hover:underline">+ Ajouter</button>
+          </div>
+          <div *ngFor="let edu of educationControls; let i = index" [formGroupName]="i" class="p-4 mb-4 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10 relative">
+            <button type="button" (click)="removeEducation(i)" class="absolute top-3 right-3 text-red-400 hover:text-red-500 text-xs font-bold">✕</button>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+              <div>
+                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Établissement</label>
+                <input type="text" formControlName="institution" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Diplôme</label>
+                <input type="text" formControlName="degree" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Domaine</label>
+                <input type="text" formControlName="field" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Dates</label>
+                <div class="flex space-x-2">
+                  <input type="date" formControlName="start_date" class="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none">
+                  <input type="date" formControlName="end_date" class="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- COLONNE DROITE : Aperçu A4 en temps réel (Scroll indépendant) -->
+    <section class="w-full lg:w-1/2 h-full overflow-y-auto p-8 bg-slate-200 dark:bg-[#1e1f26] flex justify-center items-start">
+
+      <!-- Feuille A4 simulée -->
+      <div class="w-full max-w-[210mm] min-h-[297mm] bg-white text-slate-900 shadow-2xl p-10 rounded-sm font-serif">
+
+        <!-- En-tête CV -->
+        <div class="text-center border-b-2 border-slate-800 pb-4 mb-4">
+          <h1 class="text-3xl font-bold uppercase tracking-widest text-slate-900">
+            {{ cvForm.get('name')?.value || 'VOTRE NOM' }}
+          </h1>
+          <p class="text-[11px] text-slate-600 mt-2 font-medium space-x-2">
+            <span *ngIf="cvForm.get('email')?.value">{{ cvForm.get('email')?.value }}</span>
+            <span *ngIf="cvForm.get('phone')?.value">| {{ cvForm.get('phone')?.value }}</span>
+            <span *ngIf="cvForm.get('address')?.value">| {{ cvForm.get('address')?.value }}</span>
+          </p>
+          <p class="text-[11px] text-slate-500 mt-1 space-x-2">
+            <span *ngIf="cvForm.get('linkedin')?.value">{{ cvForm.get('linkedin')?.value }}</span>
+            <span *ngIf="cvForm.get('github')?.value">| {{ cvForm.get('github')?.value }}</span>
+          </p>
+        </div>
+
+        <!-- Résumé -->
+        <div *ngIf="cvForm.get('professional_summary')?.value" class="mb-5">
+          <h2 class="text-xs font-bold uppercase tracking-widest text-sky-800 mb-1">Profil</h2>
+          <p class="text-[11px] text-slate-700 leading-relaxed text-justify">{{ cvForm.get('professional_summary')?.value }}</p>
+        </div>
+
+        <!-- Expériences -->
+        <div *ngIf="cvForm.get('experience')?.value.length > 0" class="mb-5">
+          <h2 class="text-xs font-bold uppercase tracking-widest text-sky-800 mb-2 border-b border-slate-300 pb-0.5">Expérience Professionnelle</h2>
+          <div *ngFor="let exp of cvForm.get('experience')?.value" class="mb-3">
+            <div class="flex justify-between items-baseline">
+              <h3 class="text-[11px] font-bold text-slate-900">{{ exp.position || 'Titre du poste' }} <span class="font-normal italic">chez {{ exp.company || 'Entreprise' }}</span></h3>
+              <span class="text-[10px] text-slate-500">{{ exp.period }} | {{ exp.location }}</span>
+            </div>
+            <p class="text-[10px] text-slate-700 mt-1 leading-tight text-justify">{{ exp.description }}</p>
+          </div>
+        </div>
+
+        <!-- Éducation -->
+        <div *ngIf="cvForm.get('education')?.value.length > 0">
+          <h2 class="text-xs font-bold uppercase tracking-widest text-sky-800 mb-2 border-b border-slate-300 pb-0.5">Formation</h2>
+          <div *ngFor="let edu of cvForm.get('education')?.value" class="mb-2">
+            <div class="flex justify-between items-baseline">
+              <h3 class="text-[11px] font-bold text-slate-900">{{ edu.degree || 'Diplôme' }} - {{ edu.field }}</h3>
+              <span class="text-[10px] text-slate-500">{{ edu.start_date }} - {{ edu.end_date }}</span>
+            </div>
+            <p class="text-[10px] text-slate-700">{{ edu.institution }}</p>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+  </main>
+</div>

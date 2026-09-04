@@ -1,0 +1,8 @@
+/* Masquer la barre de défilement (Scrollbar) tout en conservant le défilement fonctionnel */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE et Edge */
+  scrollbar-width: none;  /* Firefox */
+}

@@ -1,0 +1,107 @@
+<!-- CONTENEUR GLOBAL DU CHAT -->
+<div class="flex-1 flex flex-col h-full w-full relative">
+
+  <!-- ZONE PRINCIPALE (Centrée si vide, Scrollable si messages, Sans scrollbar visible) -->
+  <main #chatContainer (scroll)="onChatScroll()"
+        class="w-full flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col transition-all duration-300"
+        [ngClass]="messages.length === 0 ? 'justify-center items-center px-4 sm:px-8' : 'px-4 sm:px-8 py-6 space-y-4 max-w-3xl mx-auto block'">
+
+    <!-- ========================================== -->
+    <!-- ÉTAT VIDE : TITRE + INPUT AU MILIEU        -->
+    <!-- ========================================== -->
+    <ng-container *ngIf="messages.length === 0">
+      <div class="w-full max-w-2xl text-center space-y-4 mb-8 animate-message">
+        <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
+          Assistant Carrière & CV
+        </h2>
+        <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400">
+          Décrivez votre profil, cherchez des offres ciblées ou générez un CV optimisé ATS.
+        </p>
+      </div>
+
+      <!-- Boîte de saisie centrale -->
+      <div class="w-full max-w-2xl animate-message">
+        <div class="bg-white dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 rounded-3xl px-5 py-3 flex items-center space-x-4 focus-within:ring-2 focus-within:ring-slate-500/20 shadow-sm min-h-[60px] transition-all">
+          <textarea
+            [(ngModel)]="userInput"
+            (input)="autoResizeInput($event)"
+            (keyup.enter)="sendMessage()"
+            rows="1"
+            placeholder="Ex: Je cherche un stage de Data Engineer à Paris..."
+            class="flex-1 bg-transparent text-slate-900 dark:text-white focus:outline-none text-sm sm:text-base resize-none self-center max-h-32 overflow-y-auto no-scrollbar py-0 my-auto flex items-center"></textarea>
+          <button
+            (click)="sendMessage()"
+            [disabled]="isLoadingChat || !userInput.trim()"
+            class="p-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-20 text-white rounded-full transition-all shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+          </button>
+        </div>
+      </div>
+    </ng-container>
+
+
+    <!-- ========================================== -->
+    <!-- ÉTAT CONVERSATION : MESSAGES & CAROUSEL    -->
+    <!-- ========================================== -->
+    <ng-container *ngIf="messages.length > 0">
+
+      <div *ngFor="let msg of messages" class="flex flex-col space-y-1 animate-message">
+        <div class="flex w-full mb-6" [ngClass]="{'justify-end': msg.role === 'user', 'justify-start': msg.role === 'assistant'}">
+
+          <!-- ASSISTANT -->
+          <div *ngIf="msg.role === 'assistant'" class="flex items-start gap-4 max-w-[85%] md:max-w-[75%]">
+            <div class="text-slate-800 dark:text-slate-200 text-sm sm:text-base leading-relaxed pt-1 sm:pt-2">
+              <div [innerHTML]="formatMessageContent(msg.content)" class="prose dark:prose-invert max-w-none prose-p:my-1 prose-a:text-slate-500 hover:prose-a:underline"></div>
+            </div>
+          </div>
+
+          <!-- UTILISATEUR -->
+          <div *ngIf="msg.role === 'user'" class="max-w-[85%] md:max-w-[75%]">
+            <div class="inline-block text-left text-sm sm:text-base leading-relaxed bg-white dark:bg-[#1e1f26] text-slate-800 dark:text-slate-200 px-5 py-3 rounded-2xl rounded-tr-sm border border-slate-200 dark:border-white/5 shadow-sm font-medium">
+              <div [innerHTML]="formatMessageContent(msg.content)" class="max-w-none"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LE COMPOSANT JOB-CAROUSEL EST INJECTÉ ICI -->
+      <ng-content select="[job-carousel]"></ng-content>
+
+      <div *ngIf="isLoadingChat" class="flex justify-start items-center space-x-2 text-xs text-slate-400 pt-2 animate-message">
+        <span class="w-2 h-2 rounded-full bg-slate-400 animate-ping"></span>
+        <span class="animate-pulse">Analyse de votre demande...</span>
+      </div>
+
+    </ng-container>
+
+  </main>
+
+
+  <!-- ========================================== -->
+  <!-- ZONE DE SAISIE BAS (Uniquement si messages)-->
+  <!-- ========================================== -->
+  <div *ngIf="showScrollBottomButton" class="absolute bottom-20 left-1/2 -translate-x-1/2 z-30">
+    <button (click)="scrollToBottomSmooth()" class="w-9 h-9 rounded-full bg-white dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 shadow-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 flex items-center justify-center font-bold">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+    </button>
+  </div>
+
+  <div *ngIf="messages.length > 0" class="p-3 bg-slate-50 dark:bg-[#0e0e11] shrink-0 max-w-3xl mx-auto w-full animate-message">
+    <div class="bg-white dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 rounded-3xl px-4 py-2 flex items-center space-x-3 focus-within:ring-2 focus-within:ring-slate-500/20 shadow-sm min-h-[48px]">
+      <textarea
+        [(ngModel)]="userInput"
+        (input)="autoResizeInput($event)"
+        (keyup.enter)="sendMessage()"
+        rows="1"
+        placeholder="Ex: Je cherche un stage de Data Engineer à Paris..."
+        class="flex-1 bg-transparent text-slate-900 dark:text-white focus:outline-none text-xs sm:text-sm resize-none self-center max-h-32 overflow-y-auto no-scrollbar py-0 my-auto flex items-center"></textarea>
+      <button
+        (click)="sendMessage()"
+        [disabled]="isLoadingChat || !userInput.trim()"
+        class="p-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-20 text-white rounded-full transition-all">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </button>
+    </div>
+  </div>
+
+</div>

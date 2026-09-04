@@ -1,0 +1,44 @@
+{
+  "HERO": {
+    "SIMPLE_TITLE": "Générateur de CV Pro",
+    "SIMPLE_SUBTITLE": "Créez votre CV facilement en quelques clics."
+  },
+  "NAV": {
+    "CREATE_CV": "Commencer maintenant"
+  },
+  "AUTH": {
+    "SIGN_IN": "Se connecter",
+    "SIGN_IN_TITLE": "Connexion",
+    "SIGN_IN_SUBTITLE": "Accédez à votre espace pour générer vos CV",
+    "FORGOT_PASSWORD_TITLE": "Réinitialisation",
+    "FORGOT_PASSWORD_SUBTITLE": "Recevez un code pour réinitialiser votre mot de passe",
+    "EMAIL_LABEL": "Adresse e-mail",
+    "PASSWORD_LABEL": "Mot de passe",
+    "CODE_LABEL": "Code à 6 chiffres",
+    "NEW_PASSWORD_LABEL": "Nouveau mot de passe",
+    "FORGOT_PASSWORD_LINK": "Mot de passe oublié ?",
+    "SUBMIT_BUTTON": "Se connecter",
+    "SEND_CODE_BUTTON": "Envoyer le code",
+    "CONFIRM_RESET_BUTTON": "Réinitialiser le mot de passe",
+    "RESET_BUTTON": "Envoyer le lien",
+    "BACK_TO_LOGIN": "Retour à la connexion",
+    "DONT_HAVE_ACCOUNT": "Vous n'avez pas de compte ?",
+    "REGISTER_TITLE": "Créer un compte",
+    "REGISTER_SUBTITLE": "Rejoignez-nous pour créer vos CV professionnels",
+    "CONFIRM_PASSWORD_LABEL": "Confirmer le mot de passe",
+    "REGISTER_BUTTON": "S'inscrire",
+    "ALREADY_HAVE_ACCOUNT": "Vous avez déjà un compte ?",
+    "INVALID_EMAIL": "Veuillez entrer une adresse e-mail valide",
+    "INVALID_PASSWORD": "Le mot de passe doit contenir au moins 6 caractères",
+    "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect",
+    "INVALID_RESET_CODE": "Code de vérification invalide ou expiré",
+    "RESET_SENT_SUCCESS": "Un e-mail de réinitialisation vous a été envoyé !",
+    "RESET_CODE_SENT": "Si le compte existe, un code à 6 chiffres a été envoyé.",
+    "PASSWORD_RESET_SUCCESS": "Mot de passe mis à jour avec succès !",
+    "GENERIC_ERROR": "Une erreur est survenue, veuillez réessayer.",
+    "LOADING": "Chargement...",
+    "EMAIL_ALREADY_EXISTS": "Un compte existe déjà avec cet e-mail.",
+    "INVALID_REGISTER_PASSWORD": "Au moins 8 caractères, avec au moins 1 lettre et 1 chiffre",
+    "PASSWORD_MISMATCH": "Les mots de passe ne correspondent pas"
+  }
+}
