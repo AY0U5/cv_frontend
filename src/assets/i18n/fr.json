@@ -1,10 +1,24 @@
 {
+  "APP": {
+    "NAME": "CVCraft",
+    "TAGLINE": "Assistant Carrière IA"
+  },
+  "NAV": {
+    "DASHBOARD": "Tableau de bord",
+    "AI_ASSISTANT": "Assistant IA",
+    "CV_BUILDER": "Créateur de CV",
+    "LETTER_BUILDER": "Lettre de motivation",
+    "JOB_SEARCH": "Recherche d'emploi",
+    "SAVED_JOBS": "Offres favorites",
+    "APPLICATIONS": "Candidatures",
+    "DOCUMENTS": "Mes Documents",
+    "PROFILE": "Profil de recherche",
+    "LOGOUT": "Déconnexion",
+    "CREATE_CV": "Commencer maintenant"
+  },
   "HERO": {
     "SIMPLE_TITLE": "Générateur de CV Pro",
     "SIMPLE_SUBTITLE": "Créez votre CV facilement en quelques clics."
-  },
-  "NAV": {
-    "CREATE_CV": "Commencer maintenant"
   },
   "AUTH": {
     "SIGN_IN": "Se connecter",
@@ -40,5 +54,25 @@
     "EMAIL_ALREADY_EXISTS": "Un compte existe déjà avec cet e-mail.",
     "INVALID_REGISTER_PASSWORD": "Au moins 8 caractères, avec au moins 1 lettre et 1 chiffre",
     "PASSWORD_MISMATCH": "Les mots de passe ne correspondent pas"
+  },
+  "COMMON": {
+    "SAVE": "Enregistrer",
+    "CANCEL": "Annuler",
+    "DELETE": "Supprimer",
+    "DOWNLOAD": "Télécharger",
+    "SEARCH": "Rechercher",
+    "APPLY": "Postuler",
+    "TRY_AGAIN": "Réessayer",
+    "LOADING": "Chargement...",
+    "SUCCESS": "Succès",
+    "ERROR": "Erreur",
+    "SCROLL_HINT": "Défilez horizontalement"
+  },
+  "JOBS": {
+    "SEARCHING": "Recherche d'offres en cours...",
+    "MATCHING_TITLE": "Offres trouvées",
+    "SAVE": "Sauvegarder",
+    "SAVED": "Enregistré",
+    "APPLY": "Postuler"
   }
 }

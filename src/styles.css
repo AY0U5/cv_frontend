@@ -1,5 +1,290 @@
-/* You can add global styles to this file, and also import other style files */
+/* CVCraft — Unified Design System */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-canvas: #fafafa;
+    --bg-surface: #ffffff;
+    --bg-subtle: #f4f4f5;
+    --border-default: #e4e4e7;
+    --text-primary: #09090b;
+    --text-secondary: #52525b;
+    --text-muted: #71717a;
+  }
+
+  .dark {
+    --bg-canvas: #09090b;
+    --bg-surface: #111114;
+    --bg-subtle: #18181b;
+    --border-default: rgba(255, 255, 255, 0.08);
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --text-muted: #71717a;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-zinc-200 dark:bg-white/10 rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-zinc-300 dark:bg-white/20; }
+
+  input, textarea, select {
+    @apply outline-none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* ─── Workspace Shell ──────────────────────────────────────────────────── */
+  .app-shell {
+    @apply h-screen w-full flex overflow-hidden font-sans
+           bg-[#fafafa] text-zinc-950
+           dark:bg-[#09090b] dark:text-zinc-100
+           transition-colors duration-200;
+  }
+
+  .app-main {
+    @apply flex-1 flex flex-col h-full min-w-0 overflow-hidden relative;
+  }
+
+  .app-scroll {
+    @apply flex-1 overflow-y-auto min-h-0 p-4 sm:p-6 lg:p-8;
+  }
+
+  /* ─── Surfaces & Cards ─────────────────────────────────────────────────── */
+  .ui-card {
+    @apply bg-white dark:bg-[#111114]
+           border border-zinc-200/90 dark:border-white/[0.08]
+           rounded-xl shadow-xs;
+  }
+
+  .ui-card-interactive {
+    @apply ui-card transition-all duration-150
+           hover:border-zinc-300 dark:hover:border-white/[0.15];
+  }
+
+  .ui-panel-muted {
+    @apply bg-zinc-50 dark:bg-white/[0.03]
+           border border-zinc-200/70 dark:border-white/[0.06]
+           rounded-lg;
+  }
+
+  /* ─── Buttons ──────────────────────────────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2
+           h-9 px-3.5 rounded-lg text-[13px] font-medium
+           transition-all duration-150 select-none
+           disabled:opacity-45 disabled:pointer-events-none
+           focus-visible:outline-none focus-visible:ring-2
+           focus-visible:ring-indigo-500/40 focus-visible:ring-offset-1
+           dark:focus-visible:ring-offset-[#09090b];
+  }
+
+  .btn-primary {
+    @apply btn bg-indigo-600 text-white hover:bg-indigo-500
+           dark:bg-indigo-600 dark:hover:bg-indigo-500
+           shadow-xs;
+  }
+
+  .btn-secondary {
+    @apply btn bg-white dark:bg-white/[0.05]
+           text-zinc-800 dark:text-zinc-200
+           border border-zinc-200 dark:border-white/[0.1]
+           hover:bg-zinc-50 dark:hover:bg-white/[0.08];
+  }
+
+  .btn-ghost {
+    @apply btn text-zinc-600 dark:text-zinc-400
+           hover:bg-zinc-100 dark:hover:bg-white/[0.06]
+           hover:text-zinc-900 dark:hover:text-zinc-100;
+  }
+
+  .btn-danger {
+    @apply btn bg-rose-600 text-white hover:bg-rose-500 shadow-xs;
+  }
+
+  .btn-danger-subtle {
+    @apply btn bg-rose-50 text-rose-600 border border-rose-200/70
+           hover:bg-rose-100
+           dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20
+           dark:hover:bg-rose-500/20;
+  }
+
+  .btn-sm {
+    @apply h-8 px-2.5 text-xs rounded-lg;
+  }
+
+  .btn-lg {
+    @apply h-10 px-5 text-sm rounded-lg;
+  }
+
+  /* ─── Form Controls ────────────────────────────────────────────────────── */
+  .form-input {
+    @apply w-full h-9 px-3 rounded-lg
+           bg-white dark:bg-[#09090b]
+           border border-zinc-200 dark:border-white/[0.1]
+           text-zinc-900 dark:text-zinc-100
+           placeholder:text-zinc-400 dark:placeholder:text-zinc-500
+           text-[13px]
+           focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15
+           transition-all duration-150;
+  }
+
+  .form-input-lg {
+    @apply form-input h-10 px-3.5 text-sm;
+  }
+
+  .form-textarea {
+    @apply w-full px-3 py-2.5 rounded-lg
+           bg-white dark:bg-[#09090b]
+           border border-zinc-200 dark:border-white/[0.1]
+           text-zinc-900 dark:text-zinc-100
+           placeholder:text-zinc-400 dark:placeholder:text-zinc-500
+           text-[13px] leading-relaxed
+           focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15
+           transition-all duration-150;
+  }
+
+  .form-select {
+    @apply form-input pr-8 cursor-pointer;
+  }
+
+  .form-label {
+    @apply block text-[11px] font-medium uppercase tracking-wider mb-1.5
+           text-zinc-500 dark:text-zinc-400;
+  }
+
+  .form-error {
+    @apply text-rose-600 dark:text-rose-400 text-xs mt-1 font-medium;
+  }
+
+  /* ─── Badges ───────────────────────────────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5
+           rounded-md text-[11px] font-medium border;
+  }
+
+  .badge-indigo {
+    @apply badge bg-indigo-50 text-indigo-700 border-indigo-200/80
+           dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/20;
+  }
+
+  .badge-emerald {
+    @apply badge bg-emerald-50 text-emerald-700 border-emerald-200/80
+           dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20;
+  }
+
+  .badge-amber {
+    @apply badge bg-amber-50 text-amber-700 border-amber-200/80
+           dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20;
+  }
+
+  .badge-rose {
+    @apply badge bg-rose-50 text-rose-700 border-rose-200/80
+           dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/20;
+  }
+
+  .badge-sky {
+    @apply badge bg-sky-50 text-sky-700 border-sky-200/80
+           dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/20;
+  }
+
+  .badge-neutral {
+    @apply badge bg-zinc-100 text-zinc-700 border-zinc-200/80
+           dark:bg-white/[0.06] dark:text-zinc-300 dark:border-white/[0.08];
+  }
+
+  /* ─── Segmented Tabs ───────────────────────────────────────────────────── */
+  .tab-nav {
+    @apply inline-flex items-center gap-1 p-1 rounded-lg
+           bg-zinc-100 dark:bg-white/[0.05]
+           border border-zinc-200/70 dark:border-white/[0.06];
+  }
+
+  .tab-btn {
+    @apply px-3 py-1.5 rounded-md text-xs font-medium
+           text-zinc-600 dark:text-zinc-400
+           hover:text-zinc-900 dark:hover:text-zinc-100
+           transition-all duration-150 inline-flex items-center gap-1.5;
+  }
+
+  .tab-btn-active {
+    @apply bg-white dark:bg-[#18181b]
+           text-zinc-950 dark:text-white
+           shadow-xs;
+  }
+
+  /* ─── Empty & Alert States ─────────────────────────────────────────────── */
+  .empty-state {
+    @apply flex flex-col items-center justify-center py-16 px-4 text-center;
+  }
+
+  .empty-state-icon {
+    @apply w-12 h-12 rounded-xl bg-zinc-100 dark:bg-white/[0.05]
+           border border-zinc-200/70 dark:border-white/[0.08]
+           flex items-center justify-center mb-4
+           text-zinc-400 dark:text-zinc-500;
+  }
+
+  .empty-state-title {
+    @apply text-sm font-semibold text-zinc-900 dark:text-white mb-1;
+  }
+
+  .empty-state-text {
+    @apply text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mb-5 leading-relaxed;
+  }
+
+  .alert-error {
+    @apply p-3.5 rounded-xl
+           bg-rose-50 dark:bg-rose-500/10
+           border border-rose-200 dark:border-rose-500/20
+           text-rose-700 dark:text-rose-300
+           text-xs sm:text-[13px] font-medium flex items-center gap-2.5;
+  }
+
+  .alert-success {
+    @apply p-3.5 rounded-xl
+           bg-emerald-50 dark:bg-emerald-500/10
+           border border-emerald-200 dark:border-emerald-500/20
+           text-emerald-700 dark:text-emerald-300
+           text-xs sm:text-[13px] font-medium flex items-center gap-2.5;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+}

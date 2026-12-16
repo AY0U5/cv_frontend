@@ -1,0 +1,246 @@
+<div class="app-shell">
+  <app-sidebar
+    [isMobileOpen]="layout.isMobileOpen"
+    [isCollapsed]="layout.isCollapsed"
+    (closeMobile)="layout.closeMobile()"
+    (toggleCollapse)="layout.toggleCollapse()">
+  </app-sidebar>
+
+  <div class="app-main">
+    <app-page-header
+      title="Dashboard"
+      subtitle="Overview of your resumes, matched roles, and application pipeline"
+      icon="layout-dashboard">
+      <a routerLink="/agent/chat" class="btn-secondary btn-sm hidden sm:inline-flex">
+        <lucide-icon name="wand-sparkles" [size]="14"></lucide-icon>
+        <span>Ask AI</span>
+      </a>
+      <a routerLink="/agent/cv-builder" class="btn-primary btn-sm">
+        <lucide-icon name="plus" [size]="14"></lucide-icon>
+        <span>New CV</span>
+      </a>
+    </app-page-header>
+
+    <main class="app-scroll">
+      <div class="max-w-6xl mx-auto space-y-6">
+
+        <!-- Workspace Header Strip -->
+        <section class="ui-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 mb-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>Workspace synced</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight truncate">
+              {{ greeting }}, {{ user?.email?.split('@')[0] || 'Member' }}
+            </h2>
+            <p class="text-xs sm:text-[13px] text-zinc-500 dark:text-zinc-400 mt-1">
+              Review your ATS readiness, recent documents, and active opportunities at a glance.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a routerLink="/agent/cv-builder" class="btn-primary btn-sm">
+              <lucide-icon name="file-text" [size]="14"></lucide-icon>
+              <span>Build CV</span>
+            </a>
+            <a routerLink="/agent/letter-builder" class="btn-secondary btn-sm">
+              <lucide-icon name="mail" [size]="14"></lucide-icon>
+              <span>Cover Letter</span>
+            </a>
+            <a routerLink="/agent/jobs" class="btn-secondary btn-sm">
+              <lucide-icon name="briefcase-business" [size]="14"></lucide-icon>
+              <span>Job Matches</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Loading Skeleton -->
+        <div *ngIf="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div *ngFor="let i of [1,2,3,4]" class="h-24 ui-card animate-pulse"></div>
+        </div>
+
+        <!-- KPI Summary Row -->
+        <section *ngIf="!isLoading && dashboardData" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="ui-card p-4 sm:p-5">
+            <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+              <span class="font-medium">Total Documents</span>
+              <lucide-icon name="file-text" [size]="15" class="text-zinc-400"></lucide-icon>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-2xl font-semibold text-zinc-950 dark:text-white tabular-nums tracking-tight">{{ totalDocuments }}</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">{{ cvTotal }} CVs · {{ coverLetterTotal }} letters</span>
+            </div>
+          </div>
+
+          <div class="ui-card p-4 sm:p-5">
+            <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+              <span class="font-medium">Agent Searches</span>
+              <lucide-icon name="search" [size]="15" class="text-zinc-400"></lucide-icon>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-2xl font-semibold text-zinc-950 dark:text-white tabular-nums tracking-tight">{{ dashboardData?.jobs?.searches ?? 0 }}</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">{{ dashboardData?.jobs?.offers_saved ?? 0 }} saved</span>
+            </div>
+          </div>
+
+          <div class="ui-card p-4 sm:p-5">
+            <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+              <span class="font-medium">Applications</span>
+              <lucide-icon name="send" [size]="15" class="text-zinc-400"></lucide-icon>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-2xl font-semibold text-zinc-950 dark:text-white tabular-nums tracking-tight">{{ dashboardData?.applications?.total ?? 0 }}</span>
+              <span class="badge-emerald">{{ dashboardData?.auto_apply?.prepared_count ?? 0 }} prepared</span>
+            </div>
+          </div>
+
+          <div class="ui-card p-4 sm:p-5">
+            <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+              <span class="font-medium">Avg Match Rate</span>
+              <lucide-icon name="chart-no-axes-combined" [size]="15" class="text-zinc-400"></lucide-icon>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-2xl font-semibold text-zinc-950 dark:text-white tabular-nums tracking-tight">{{ avgMatchPercent }}%</span>
+              <span class="text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">Peak {{ bestMatchPercent }}%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+          <!-- Left 2 Cols: Skill Diagnostics & Quick Links -->
+          <div class="lg:col-span-2 space-y-5">
+            <div class="ui-card p-5 sm:p-6 space-y-5">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">Profile &amp; Skill Diagnostics</h3>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    Recurring gaps detected across your scored job applications
+                  </p>
+                </div>
+                <a routerLink="/agent/profile" class="btn-secondary btn-sm">
+                  <span>Edit Profile</span>
+                  <lucide-icon name="arrow-right" [size]="13"></lucide-icon>
+                </a>
+              </div>
+
+              <div class="ui-panel-muted p-4">
+                <div class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-3">
+                  Most Requested Missing Skills
+                </div>
+
+                <div *ngIf="!isLoading && dashboardData?.matching?.top_missing_skills?.length > 0" class="flex flex-wrap gap-2">
+                  <span *ngFor="let item of dashboardData.matching.top_missing_skills" class="badge-rose py-1 px-2.5">
+                    <lucide-icon name="circle-alert" [size]="12"></lucide-icon>
+                    <span>{{ getMissingSkillLabel(item) }}</span>
+                    <span *ngIf="getMissingSkillCount(item) !== null" class="opacity-70 tabular-nums">({{ getMissingSkillCount(item) }})</span>
+                  </span>
+                </div>
+
+                <div *ngIf="!isLoading && (!dashboardData?.matching?.top_missing_skills || dashboardData.matching.top_missing_skills.length === 0)" class="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400 font-medium py-1">
+                  <lucide-icon name="circle-check" [size]="15"></lucide-icon>
+                  <span>No recurring skill gaps detected across your recent applications.</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="ui-panel-muted p-3.5">
+                  <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Good Matches (&ge; 60%)</div>
+                  <div class="text-lg font-semibold text-zinc-950 dark:text-white mt-0.5 tabular-nums">
+                    {{ dashboardData?.matching?.good_matches ?? 0 }}
+                  </div>
+                </div>
+                <div class="ui-panel-muted p-3.5">
+                  <div class="text-[11px] text-zinc-500 dark:text-zinc-400">CVs Attached</div>
+                  <div class="text-lg font-semibold text-zinc-950 dark:text-white mt-0.5 tabular-nums">
+                    {{ dashboardData?.documents?.cv_used_in_application ?? 0 }}
+                  </div>
+                </div>
+                <div class="ui-panel-muted p-3.5">
+                  <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Top Provider</div>
+                  <div class="text-lg font-semibold text-zinc-950 dark:text-white mt-0.5 truncate capitalize">
+                    {{ dashboardData?.providers?.most_applied_provider || '—' }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Workspace Shortcuts -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <a routerLink="/agent/chat" class="ui-card-interactive p-4 flex items-center justify-between gap-3 group">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <lucide-icon name="wand-sparkles" [size]="17"></lucide-icon>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-semibold text-zinc-950 dark:text-white truncate">AI Career Assistant</div>
+                    <div class="text-xs text-zinc-500 dark:text-zinc-400 truncate">Search roles &amp; edit stored CVs</div>
+                  </div>
+                </div>
+                <lucide-icon name="chevron-right" [size]="16" class="text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition-colors shrink-0"></lucide-icon>
+              </a>
+
+              <a routerLink="/agent/saved-jobs" class="ui-card-interactive p-4 flex items-center justify-between gap-3 group">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <lucide-icon name="bookmark" [size]="17"></lucide-icon>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-[13px] font-semibold text-zinc-950 dark:text-white truncate">Saved Opportunities</div>
+                    <div class="text-xs text-zinc-500 dark:text-zinc-400 truncate">Review bookmarked job offers</div>
+                  </div>
+                </div>
+                <lucide-icon name="chevron-right" [size]="16" class="text-zinc-400 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 transition-colors shrink-0"></lucide-icon>
+              </a>
+            </div>
+          </div>
+
+          <!-- Right Col: Recent Documents -->
+          <div class="ui-card p-5 sm:p-6 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-semibold text-zinc-950 dark:text-white">Recent Documents</h3>
+              <a routerLink="/agent/documents" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                View all
+              </a>
+            </div>
+
+            <div class="flex-1 space-y-2">
+              <div *ngIf="!isLoading && recentDocuments.length === 0" class="py-10 text-center">
+                <div class="empty-state-icon mx-auto w-10 h-10 mb-3">
+                  <lucide-icon name="file-text" [size]="18"></lucide-icon>
+                </div>
+                <p class="text-xs font-medium text-zinc-700 dark:text-zinc-300">No documents yet</p>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1 mb-3">Create your first CV or cover letter.</p>
+                <a routerLink="/agent/cv-builder" class="btn-secondary btn-sm">Open CV Builder</a>
+              </div>
+
+              <a
+                *ngFor="let doc of recentDocuments"
+                routerLink="/agent/documents"
+                class="flex items-center gap-3 p-2.5 rounded-lg border border-transparent hover:border-zinc-200 dark:hover:border-white/[0.08] hover:bg-zinc-50 dark:hover:bg-white/[0.03] transition-colors group">
+                <div
+                  class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                  [ngClass]="doc.type === 'cv'
+                    ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                    : 'bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400'">
+                  <lucide-icon [name]="doc.type === 'cv' ? 'file-text' : 'mail'" [size]="15"></lucide-icon>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">{{ doc.title }}</div>
+                  <div class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <span class="uppercase">{{ doc.type }}</span> · {{ formatDate(doc.date) }}
+                  </div>
+                </div>
+                <lucide-icon name="chevron-right" [size]="14" class="text-zinc-300 dark:text-zinc-600 group-hover:text-zinc-500"></lucide-icon>
+              </a>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>

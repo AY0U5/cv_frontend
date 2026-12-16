@@ -1,0 +1,164 @@
+<!-- Conversation History Sidebar Panel -->
+<div class="h-full flex flex-col bg-white dark:bg-[#0c0c0f] w-full overflow-hidden select-none">
+
+  <!-- Header & Actions -->
+  <div class="p-3 border-b border-zinc-200/80 dark:border-white/[0.08] flex flex-col gap-2.5 shrink-0">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <lucide-icon name="history" [size]="14" class="text-zinc-500 dark:text-zinc-400"></lucide-icon>
+        <span class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Conversations</span>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          (click)="refreshHistory()"
+          [disabled]="convState.isLoadingList$ | async"
+          class="p-1.5 rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors disabled:opacity-40"
+          title="Refresh history"
+          aria-label="Refresh history">
+          <lucide-icon name="refresh-cw" [size]="13" [class.animate-spin]="convState.isLoadingList$ | async"></lucide-icon>
+        </button>
+
+        <button
+          type="button"
+          (click)="openDeleteAllDialog($event)"
+          [disabled]="((convState.conversations$ | async)?.length || 0) === 0"
+          class="p-1.5 rounded-md text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors disabled:opacity-25 disabled:pointer-events-none"
+          title="Delete all conversations"
+          aria-label="Delete all conversations">
+          <lucide-icon name="trash-2" [size]="13"></lucide-icon>
+        </button>
+
+        <button
+          type="button"
+          (click)="close.emit()"
+          class="md:hidden p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
+          title="Close history"
+          aria-label="Close history">
+          <lucide-icon name="x" [size]="14"></lucide-icon>
+        </button>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      (click)="onNewConversation()"
+      class="btn-primary btn-sm w-full">
+      <lucide-icon name="plus" [size]="13"></lucide-icon>
+      <span>New Conversation</span>
+    </button>
+
+    <!-- Search Input -->
+    <div class="relative">
+      <lucide-icon name="search" [size]="13" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400"></lucide-icon>
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="onSearchChange()"
+        placeholder="Filter chats..."
+        aria-label="Search conversations"
+        class="form-input h-8 pl-8 pr-7 text-xs">
+      <button
+        *ngIf="searchQuery"
+        type="button"
+        (click)="clearSearch()"
+        aria-label="Clear search"
+        class="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-white">
+        <lucide-icon name="x" [size]="12"></lucide-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Conversations List -->
+  <div class="flex-1 overflow-y-auto p-2 space-y-1">
+    <ng-container *ngIf="convState.filteredConversations$ | async as convList">
+
+      <!-- Loading State -->
+      <div *ngIf="(convState.isLoadingList$ | async) && convList.length === 0" class="py-10 px-4 text-center space-y-2">
+        <lucide-icon name="loader-circle" [size]="18" class="animate-spin text-indigo-600 dark:text-indigo-400 mx-auto"></lucide-icon>
+        <p class="text-xs text-zinc-400">Loading history...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!(convState.isLoadingList$ | async) && convList.length === 0" class="py-10 px-3 text-center">
+        <div class="w-9 h-9 mx-auto rounded-lg bg-zinc-100 dark:bg-white/[0.05] text-zinc-400 flex items-center justify-center mb-2">
+          <lucide-icon name="message-square" [size]="16"></lucide-icon>
+        </div>
+        <p class="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          {{ searchQuery ? 'No matching chats' : 'No conversations yet' }}
+        </p>
+        <p class="text-[11px] text-zinc-400 mt-0.5">
+          {{ searchQuery ? 'Try a different keyword' : 'Start a chat to save history' }}
+        </p>
+      </div>
+
+      <!-- Conversation Item -->
+      <div
+        *ngFor="let conv of convList"
+        (click)="onSelectConversation(conv)"
+        [ngClass]="(convState.activeConversationId$ | async) === conv.id
+          ? 'bg-zinc-100 dark:bg-white/[0.08] border-zinc-200 dark:border-white/[0.1] text-zinc-950 dark:text-white'
+          : 'bg-transparent hover:bg-zinc-50 dark:hover:bg-white/[0.04] border-transparent text-zinc-700 dark:text-zinc-300'"
+        class="group px-2.5 py-2 rounded-lg border transition-colors cursor-pointer flex flex-col gap-0.5">
+
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <lucide-icon
+              name="message-square"
+              [size]="13"
+              [ngClass]="(convState.activeConversationId$ | async) === conv.id ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-400'"
+              class="shrink-0"></lucide-icon>
+            <span class="text-xs font-medium truncate">
+              {{ conv.title || 'Untitled' }}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            (click)="promptDelete(conv, $event)"
+            class="p-1 rounded text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0"
+            [ngClass]="(convState.activeConversationId$ | async) === conv.id ? 'md:opacity-100' : ''"
+            title="Delete conversation"
+            aria-label="Delete conversation">
+            <lucide-icon name="trash-2" [size]="12"></lucide-icon>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500 pl-5 tabular-nums">
+          <span>{{ formatDate(conv.updatedAt) }}</span>
+          <span *ngIf="getMessageCount(conv) > 0">{{ getMessageCount(conv) }} msg{{ getMessageCount(conv) > 1 ? 's' : '' }}</span>
+        </div>
+      </div>
+
+    </ng-container>
+  </div>
+
+  <!-- Footer -->
+  <div class="px-3 py-2 border-t border-zinc-200/80 dark:border-white/[0.06] flex items-center justify-center gap-1.5 text-[10px] text-zinc-400 dark:text-zinc-500 shrink-0">
+    <lucide-icon name="bot" [size]="11"></lucide-icon>
+    <span>Persisted in database</span>
+  </div>
+
+  <!-- Shared Confirmation Modals -->
+  <app-confirm-dialog
+    [open]="!!conversationToDelete"
+    title="Delete conversation?"
+    [message]="'Delete &quot;' + (conversationToDelete?.title || 'Untitled') + '&quot;? Its messages will be permanently removed.'"
+    confirmLabel="Delete"
+    [isLoading]="isDeletingSingle"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()">
+  </app-confirm-dialog>
+
+  <app-confirm-dialog
+    [open]="showDeleteAllDialog"
+    title="Delete all conversations?"
+    message="All conversations and messages will be permanently removed from your account history."
+    confirmLabel="Delete all"
+    [isLoading]="isDeletingAll"
+    (confirmed)="confirmDeleteAll()"
+    (cancelled)="cancelDeleteAll()">
+  </app-confirm-dialog>
+
+</div>

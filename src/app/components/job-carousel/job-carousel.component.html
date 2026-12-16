@@ -1,43 +1,310 @@
-<div *ngIf="isLoadingJobs" class="flex justify-start items-center space-x-2 text-xs text-slate-400 pt-2">
-  <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
-  <span class="animate-pulse">Recherche d'offres en cours...</span>
+<div *ngIf="isLoadingJobs" class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 pt-2">
+  <lucide-icon name="loader-circle" [size]="15" class="animate-spin text-indigo-600 dark:text-indigo-400"></lucide-icon>
+  <span>Loading matched job offers...</span>
 </div>
 
-<div *ngIf="!isLoadingJobs && jobs.length > 0" class="pt-4 space-y-3 animate-message mb-6">
+<div *ngIf="!isLoadingJobs && jobs.length > 0" class="pt-3 space-y-2.5 animate-fade-in mb-4">
   <div class="flex items-center justify-between">
-    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-      <span>🎯 Offres trouvées</span>
-      <span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-white/5 text-sky-600 dark:text-sky-400 text-[10px]">{{ jobs.length }}</span>
-    </h3>
-    <span class="text-[10px] text-slate-400">Défilez horizontalement →</span>
+    <div class="flex items-center gap-2">
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Matched Offers</span>
+      <span class="badge-neutral tabular-nums">{{ jobs.length }}</span>
+    </div>
+    <a routerLink="/agent/jobs" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+      <span>All Matches</span>
+      <lucide-icon name="arrow-right" [size]="12"></lucide-icon>
+    </a>
   </div>
 
-  <div class="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory no-scrollbar">
-    <div *ngFor="let job of jobs" class="snap-start shrink-0 w-80 bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 hover:border-sky-500/30 rounded-2xl p-4 flex flex-col justify-between space-y-3 shadow-md">
-      <div>
-        <div class="flex justify-between items-start gap-2">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 truncate block">{{ job.company }}</span>
-            <h4 class="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 mt-0.5">{{ job.title }}</h4>
+  <div class="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory">
+    <article
+      *ngFor="let job of jobs"
+      role="button"
+      tabindex="0"
+      (click)="openDetail(job)"
+      (keydown.enter)="openDetail(job)"
+      (keydown.space)="$event.preventDefault(); openDetail(job)"
+      class="snap-start shrink-0 w-[300px] sm:w-[320px] ui-card-interactive p-4 flex flex-col justify-between gap-3 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">
+
+      <div class="space-y-2.5">
+        <!-- Card Top: Company Avatar + Title + Match Score -->
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/70 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-200 flex items-center justify-center shrink-0 text-xs font-semibold">
+              {{ (job.company || 'C').charAt(0) | uppercase }}
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
+                {{ job.company }}
+              </div>
+              <h4 class="text-[13px] font-semibold text-zinc-950 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-2 leading-snug mt-0.5">
+                {{ job.title }}
+              </h4>
+            </div>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 shrink-0">
-            {{ (job.match_score * 100) | number:'1.0-0' }}%
+
+          <span *ngIf="getMatchPercent(job) !== null" class="badge-indigo tabular-nums shrink-0">
+            {{ getMatchPercent(job) }}%
           </span>
         </div>
-        <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-2 line-clamp-3 leading-relaxed">{{ job.description }}</p>
-        <div class="flex flex-wrap gap-1 mt-3">
-          <span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300">📍 {{ job.location || 'N/C' }}</span>
-          <span *ngIf="job.remote_type" class="text-[9px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-300">🏠 {{ job.remote_type }}</span>
+
+        <!-- Summary -->
+        <p *ngIf="getSummary(job)" class="text-xs text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+          {{ getSummary(job) }}
+        </p>
+
+        <!-- Meta Badges -->
+        <div class="flex flex-wrap gap-1.5">
+          <span *ngIf="job.location" class="badge-neutral">
+            <lucide-icon name="map-pin" [size]="10"></lucide-icon>
+            <span class="truncate max-w-[120px]">{{ job.location }}</span>
+          </span>
+          <span *ngIf="job.remote_type" class="badge-neutral capitalize">
+            {{ job.remote_type }}
+          </span>
+          <span *ngIf="getSalaryLabel(job)" class="badge-emerald tabular-nums">
+            {{ getSalaryLabel(job) }}
+          </span>
+          <span *ngIf="job.freshness === 'fresh'" class="badge-emerald">fresh</span>
+          <span *ngIf="job.freshness === 'stale'" class="badge-amber">stale</span>
+          <span *ngIf="job.freshness === 'expired'" class="badge-rose">expired</span>
+        </div>
+
+        <!-- Skills -->
+        <div *ngIf="job.skills?.length" class="flex flex-wrap gap-1">
+          <span *ngFor="let skill of job.skills | slice:0:3" class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300 font-medium">
+            {{ skill }}
+          </span>
+          <span *ngIf="job.skills!.length > 3" class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.06] text-zinc-500 dark:text-zinc-400 font-medium tabular-nums">
+            +{{ job.skills!.length - 3 }}
+          </span>
         </div>
       </div>
-      <div class="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-white/5">
-        <button (click)="toggleFavorite(job)" class="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-          {{ job.is_saved ? '⭐ Saved' : '☆ Save' }}
+
+      <!-- Footer Actions -->
+      <div class="flex justify-between items-center pt-2.5 border-t border-zinc-200/70 dark:border-white/[0.06]">
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            (click)="toggleFavorite(job, $event)"
+            class="btn-ghost btn-sm px-2 h-7 text-[11px]"
+            [ngClass]="job.is_saved ? 'text-amber-600 dark:text-amber-400' : ''"
+            [title]="job.is_saved ? 'Remove from saved' : 'Save offer'">
+            <lucide-icon name="bookmark" [size]="13" [class.fill-current]="job.is_saved"></lucide-icon>
+            <span>{{ job.is_saved ? 'Saved' : 'Save' }}</span>
+          </button>
+
+          <span class="text-[11px] text-zinc-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors hidden sm:inline-flex items-center gap-0.5 px-1">
+            <span>Details</span>
+            <lucide-icon name="chevron-right" [size]="12"></lucide-icon>
+          </span>
+        </div>
+
+        <ng-container *ngIf="!job.application; else appliedBadge">
+          <button
+            type="button"
+            (click)="applyToJob(job, $event)"
+            [disabled]="isApplying(job) || job.freshness === 'expired'"
+            class="btn-primary btn-sm h-7 px-2.5 text-[11px]">
+            <lucide-icon *ngIf="isApplying(job)" name="loader-circle" [size]="12" class="animate-spin"></lucide-icon>
+            <span>Apply</span>
+            <lucide-icon *ngIf="!isApplying(job)" name="external-link" [size]="11"></lucide-icon>
+          </button>
+        </ng-container>
+
+        <ng-template #appliedBadge>
+          <a
+            *ngIf="job.application?.application_url; else statusOnly"
+            [href]="job.application?.application_url"
+            target="_blank"
+            rel="noopener"
+            (click)="$event.stopPropagation()"
+            class="badge-emerald py-1 px-2">
+            <span>{{ job.application?.status || 'prepared' }}</span>
+            <lucide-icon name="external-link" [size]="11"></lucide-icon>
+          </a>
+          <ng-template #statusOnly>
+            <span class="badge-amber py-1 px-2">
+              {{ job.application?.status || 'prepared' }}
+            </span>
+          </ng-template>
+        </ng-template>
+      </div>
+    </article>
+  </div>
+</div>
+
+<!-- Offer Details Slide-Over Drawer -->
+<div
+  *ngIf="selectedJob"
+  (click)="closeDetail()"
+  class="fixed inset-0 z-50 flex justify-end bg-zinc-950/50 backdrop-blur-[2px] animate-fade-in"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="agent-job-detail-title">
+  <div
+    (click)="$event.stopPropagation()"
+    class="w-full max-w-lg h-full bg-white dark:bg-[#111114] border-l border-zinc-200 dark:border-white/[0.08] shadow-popover flex flex-col animate-slide-left">
+
+    <!-- Drawer Header -->
+    <div class="h-14 px-5 border-b border-zinc-200/80 dark:border-white/[0.08] flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Job Offer Details</span>
+        <span *ngIf="selectedJobDetail?.freshness"
+              [ngClass]="{
+                'badge-emerald': selectedJobDetail.freshness === 'fresh',
+                'badge-amber': selectedJobDetail.freshness === 'stale',
+                'badge-rose': selectedJobDetail.freshness === 'expired',
+                'badge-neutral': selectedJobDetail.freshness !== 'fresh' && selectedJobDetail.freshness !== 'stale' && selectedJobDetail.freshness !== 'expired'
+              }">
+          {{ selectedJobDetail.freshness }}
+        </span>
+      </div>
+      <button
+        type="button"
+        (click)="closeDetail()"
+        aria-label="Close job details"
+        class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors">
+        <lucide-icon name="x" [size]="16"></lucide-icon>
+      </button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5">
+
+      <div *ngIf="isLoadingDetail" class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+        <lucide-icon name="loader-circle" [size]="14" class="animate-spin text-indigo-600 dark:text-indigo-400"></lucide-icon>
+        <span>Loading full details &amp; revalidating offer...</span>
+      </div>
+
+      <div *ngIf="detailError" class="p-3 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-xs text-amber-800 dark:text-amber-300">
+        {{ detailError }}
+      </div>
+
+      <!-- Title & Company -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-lg bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/70 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-200 flex items-center justify-center shrink-0 text-sm font-semibold">
+            {{ (selectedJobDetail?.job?.company || selectedJob.company || 'C').charAt(0) | uppercase }}
+          </div>
+          <div class="min-w-0">
+            <h2 id="agent-job-detail-title" class="text-base font-semibold text-zinc-950 dark:text-white leading-snug">
+              {{ selectedJobDetail?.job?.title || selectedJob.title }}
+            </h2>
+            <p class="text-xs font-medium text-indigo-600 dark:text-indigo-400 mt-0.5">
+              {{ selectedJobDetail?.job?.company || selectedJob.company }}
+            </p>
+          </div>
+        </div>
+
+        <span *ngIf="getMatchPercent(selectedJob) !== null" class="badge-indigo tabular-nums shrink-0">
+          {{ getMatchPercent(selectedJob) }}% match
+        </span>
+      </div>
+
+      <!-- Metadata Grid -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="ui-panel-muted p-3">
+          <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Location</div>
+          <div class="text-xs font-medium text-zinc-900 dark:text-zinc-100 mt-0.5">
+            {{ selectedJobDetail?.job?.location || selectedJob.location || 'Not specified' }}
+          </div>
+        </div>
+        <div class="ui-panel-muted p-3">
+          <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Work Mode</div>
+          <div class="text-xs font-medium text-zinc-900 dark:text-zinc-100 mt-0.5 capitalize">
+            {{ selectedJobDetail?.job?.remote_type || selectedJob.remote_type || 'Not specified' }}
+          </div>
+        </div>
+        <div *ngIf="getSalaryLabel(selectedJobDetail?.job || selectedJob)" class="ui-panel-muted p-3">
+          <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Salary</div>
+          <div class="text-xs font-medium text-emerald-700 dark:text-emerald-400 mt-0.5 tabular-nums">
+            {{ getSalaryLabel(selectedJobDetail?.job || selectedJob) }}
+          </div>
+        </div>
+        <div class="ui-panel-muted p-3">
+          <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Source &amp; Posted</div>
+          <div class="text-xs font-medium text-zinc-900 dark:text-zinc-100 mt-0.5">
+            {{ selectedJobDetail?.job?.source || selectedJob.source || '—' }}
+            <span *ngIf="selectedJobDetail?.job?.posted_at || selectedJob.posted_at" class="text-zinc-500">
+              · {{ (selectedJobDetail?.job?.posted_at || selectedJob.posted_at) | date:'mediumDate' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skills -->
+      <div *ngIf="(selectedJobDetail?.job?.skills || selectedJob.skills)?.length" class="space-y-2">
+        <div class="form-label mb-0">Required Skills</div>
+        <div class="flex flex-wrap gap-1.5">
+          <span *ngFor="let skill of (selectedJobDetail?.job?.skills || selectedJob.skills)" class="badge-neutral">
+            {{ skill }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Full Description -->
+      <div class="space-y-2">
+        <div class="form-label mb-0">Job Description</div>
+        <div class="ui-panel-muted p-4 text-xs sm:text-[13px] text-zinc-700 dark:text-zinc-300 leading-relaxed whitespace-pre-line">
+          {{ selectedJobDetail?.job?.description || selectedJobDetail?.job?.summary || selectedJob.description || selectedJob.summary || 'No detailed description available.' }}
+        </div>
+      </div>
+
+      <!-- Application Status / Method Info -->
+      <div *ngIf="selectedJob.application || selectedJobDetail?.application" class="ui-panel-muted p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Application</div>
+          <div class="text-xs font-medium text-zinc-900 dark:text-zinc-100 mt-0.5">
+            {{ selectedJob.application?.status || selectedJobDetail?.application?.method || 'external_url' }}
+          </div>
+        </div>
+        <a
+          *ngIf="selectedJob.application?.application_url || selectedJobDetail?.application?.apply_url || selectedJobDetail?.job?.source_url || selectedJob.source_url"
+          [href]="selectedJob.application?.application_url || selectedJobDetail?.application?.apply_url || selectedJobDetail?.job?.source_url || selectedJob.source_url"
+          target="_blank"
+          rel="noopener"
+          class="btn-secondary btn-sm">
+          <span>View Source</span>
+          <lucide-icon name="external-link" [size]="12"></lucide-icon>
+        </a>
+      </div>
+
+    </div>
+
+    <!-- Drawer Footer -->
+    <div class="p-4 border-t border-zinc-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2 shrink-0">
+      <button
+        type="button"
+        (click)="toggleFavorite(selectedJob, $event)"
+        class="btn-secondary btn-sm"
+        [ngClass]="selectedJob.is_saved ? 'text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-500/30' : ''">
+        <lucide-icon name="bookmark" [size]="13" [class.fill-current]="selectedJob.is_saved"></lucide-icon>
+        <span>{{ selectedJob.is_saved ? 'Saved' : 'Save Offer' }}</span>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button type="button" (click)="closeDetail()" class="btn-ghost btn-sm">Close</button>
+        <button
+          *ngIf="!selectedJob.application"
+          type="button"
+          (click)="applyToJob(selectedJob, $event)"
+          [disabled]="isApplying(selectedJob) || selectedJob.freshness === 'expired'"
+          class="btn-primary btn-sm">
+          <lucide-icon *ngIf="isApplying(selectedJob)" name="loader-circle" [size]="13" class="animate-spin"></lucide-icon>
+          <span>Apply Now</span>
+          <lucide-icon *ngIf="!isApplying(selectedJob)" name="external-link" [size]="12"></lucide-icon>
         </button>
-        <button (click)="openApplyModal(job)" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg text-[11px] transition-all">
-          Postuler ↗
-        </button>
+        <a
+          *ngIf="selectedJob.application?.application_url"
+          [href]="selectedJob.application?.application_url"
+          target="_blank"
+          rel="noopener"
+          class="btn-primary btn-sm bg-emerald-600 hover:bg-emerald-500">
+          <span>Open Apply Link</span>
+          <lucide-icon name="external-link" [size]="12"></lucide-icon>
+        </a>
       </div>
     </div>
+
   </div>
 </div>

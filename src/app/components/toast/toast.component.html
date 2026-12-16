@@ -1,0 +1,40 @@
+<div class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none" aria-live="polite" aria-atomic="true">
+
+  <div
+    *ngFor="let toast of toasts; trackBy: trackById"
+    class="pointer-events-auto flex items-start gap-2.5 min-w-[300px] max-w-sm px-3.5 py-3 rounded-xl shadow-popover border bg-white dark:bg-[#18181b] animate-slide-down"
+    [ngClass]="{
+      'border-emerald-200 dark:border-emerald-500/25': toast.type === 'success',
+      'border-rose-200 dark:border-rose-500/25': toast.type === 'error',
+      'border-amber-200 dark:border-amber-500/25': toast.type === 'warning',
+      'border-zinc-200 dark:border-white/[0.1]': toast.type === 'info'
+    }">
+
+    <div
+      class="w-6 h-6 rounded-md flex items-center justify-center shrink-0 mt-0.5"
+      [ngClass]="{
+        'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400': toast.type === 'success',
+        'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400': toast.type === 'error',
+        'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400': toast.type === 'warning',
+        'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400': toast.type === 'info'
+      }">
+      <lucide-icon *ngIf="toast.type === 'success'" name="circle-check" [size]="14"></lucide-icon>
+      <lucide-icon *ngIf="toast.type === 'error'" name="circle-alert" [size]="14"></lucide-icon>
+      <lucide-icon *ngIf="toast.type === 'warning'" name="circle-alert" [size]="14"></lucide-icon>
+      <lucide-icon *ngIf="toast.type === 'info'" name="sparkles" [size]="14"></lucide-icon>
+    </div>
+
+    <p class="flex-1 text-[13px] font-medium text-zinc-800 dark:text-zinc-200 leading-snug pt-0.5">
+      {{ toast.message }}
+    </p>
+
+    <button
+      type="button"
+      (click)="dismiss(toast.id)"
+      class="shrink-0 p-1 rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors"
+      aria-label="Dismiss notification">
+      <lucide-icon name="x" [size]="13"></lucide-icon>
+    </button>
+  </div>
+
+</div>

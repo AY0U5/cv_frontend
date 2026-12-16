@@ -1,0 +1,200 @@
+<div class="app-shell">
+
+  <app-sidebar
+    [isMobileOpen]="layout.isMobileOpen"
+    [isCollapsed]="layout.isCollapsed"
+    (closeMobile)="layout.closeMobile()"
+    (toggleCollapse)="layout.toggleCollapse()">
+  </app-sidebar>
+
+  <div class="app-main">
+    <app-page-header
+      title="Documents"
+      subtitle="Manage, preview, and download your generated CVs and cover letters"
+      icon="folder-open">
+      <button type="button" (click)="loadDocuments()" class="btn-secondary btn-sm" title="Refresh documents">
+        <lucide-icon name="refresh-cw" [size]="13" [class.animate-spin]="isLoading"></lucide-icon>
+        <span class="hidden sm:inline">Refresh</span>
+      </button>
+      <a [routerLink]="activeTab === 'cvs' ? '/agent/cv-builder' : '/agent/letter-builder'" class="btn-primary btn-sm">
+        <lucide-icon name="plus" [size]="13"></lucide-icon>
+        <span>New {{ activeTab === 'cvs' ? 'CV' : 'Letter' }}</span>
+      </a>
+    </app-page-header>
+
+    <main class="app-scroll">
+      <div class="max-w-6xl mx-auto space-y-5">
+
+        <!-- Filter Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="tab-nav self-start">
+            <button
+              type="button"
+              (click)="activeTab = 'cvs'"
+              class="tab-btn"
+              [class.tab-btn-active]="activeTab === 'cvs'">
+              <lucide-icon name="file-text" [size]="14"></lucide-icon>
+              <span>Resumes ({{ cvs.length }})</span>
+            </button>
+            <button
+              type="button"
+              (click)="activeTab = 'letters'"
+              class="tab-btn"
+              [class.tab-btn-active]="activeTab === 'letters'">
+              <lucide-icon name="mail" [size]="14"></lucide-icon>
+              <span>Cover Letters ({{ letters.length }})</span>
+            </button>
+          </div>
+
+          <div class="relative w-full sm:w-72">
+            <lucide-icon name="search" [size]="14" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></lucide-icon>
+            <input
+              [(ngModel)]="searchQuery"
+              type="text"
+              placeholder="Filter by filename..."
+              aria-label="Filter documents"
+              class="form-input pl-9">
+          </div>
+        </div>
+
+        <!-- Loading Skeletons -->
+        <div *ngIf="isLoading" class="ui-card divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
+          <div *ngFor="let i of [1,2,3,4]" class="p-4 flex items-center justify-between animate-pulse">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-zinc-200 dark:bg-white/[0.06]"></div>
+              <div class="space-y-1.5">
+                <div class="h-3.5 w-44 bg-zinc-200 dark:bg-white/[0.06] rounded"></div>
+                <div class="h-2.5 w-24 bg-zinc-100 dark:bg-white/[0.04] rounded"></div>
+              </div>
+            </div>
+            <div class="h-8 w-24 bg-zinc-200 dark:bg-white/[0.06] rounded-lg"></div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading && ((activeTab === 'cvs' && filteredCvs.length === 0) || (activeTab === 'letters' && filteredLetters.length === 0))" class="ui-card empty-state">
+          <div class="empty-state-icon">
+            <lucide-icon [name]="activeTab === 'cvs' ? 'file-text' : 'mail'" [size]="20"></lucide-icon>
+          </div>
+          <h3 class="empty-state-title">No {{ activeTab === 'cvs' ? 'resumes' : 'cover letters' }} found</h3>
+          <p class="empty-state-text">
+            {{ searchQuery ? 'No files match "' + searchQuery + '".' : 'Generate your first ' + (activeTab === 'cvs' ? 'resume' : 'cover letter') + ' to store it here.' }}
+          </p>
+          <a [routerLink]="activeTab === 'cvs' ? '/agent/cv-builder' : '/agent/letter-builder'" class="btn-primary btn-sm">
+            <lucide-icon name="plus" [size]="14"></lucide-icon>
+            <span>Create {{ activeTab === 'cvs' ? 'CV' : 'Cover Letter' }}</span>
+          </a>
+        </div>
+
+        <!-- Resumes Table -->
+        <div *ngIf="!isLoading && activeTab === 'cvs' && filteredCvs.length > 0" class="ui-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-[13px] whitespace-nowrap">
+              <thead class="bg-zinc-50 dark:bg-white/[0.03] border-b border-zinc-200/80 dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400 font-medium text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th class="px-5 py-3">Document</th>
+                  <th class="px-5 py-3">Language</th>
+                  <th class="px-5 py-3">ATS Score</th>
+                  <th class="px-5 py-3">Created</th>
+                  <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
+                <tr *ngFor="let cv of filteredCvs" class="hover:bg-zinc-50/70 dark:hover:bg-white/[0.02] transition-colors">
+                  <td class="px-5 py-3.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                        <lucide-icon name="file-text" [size]="15"></lucide-icon>
+                      </div>
+                      <span class="font-medium text-zinc-950 dark:text-zinc-100 truncate max-w-[280px]" [title]="cv.filename">{{ cv.filename || 'Curriculum Vitae' }}</span>
+                    </div>
+                  </td>
+                  <td class="px-5 py-3.5">
+                    <span class="badge-neutral uppercase">{{ cv.language || 'FR' }}</span>
+                  </td>
+                  <td class="px-5 py-3.5">
+                    <span *ngIf="cv.ats_score != null" class="badge tabular-nums"
+                          [ngClass]="cv.ats_score >= 80 ? 'badge-emerald' : (cv.ats_score >= 50 ? 'badge-amber' : 'badge-rose')">
+                      {{ cv.ats_score | number:'1.0-0' }}%
+                    </span>
+                    <span *ngIf="cv.ats_score == null" class="text-zinc-400">—</span>
+                  </td>
+                  <td class="px-5 py-3.5 text-zinc-500 dark:text-zinc-400 text-xs tabular-nums">
+                    {{ cv.created_at | date:'mediumDate' }}
+                  </td>
+                  <td class="px-5 py-3.5 text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" (click)="downloadDocument(cv.id, 'cv')" class="btn-secondary btn-sm">
+                        <lucide-icon name="download" [size]="13"></lucide-icon>
+                        <span>Download</span>
+                      </button>
+                      <button type="button" (click)="promptDelete(cv, 'cv')" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400" title="Delete CV">
+                        <lucide-icon name="trash-2" [size]="14"></lucide-icon>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cover Letters Table -->
+        <div *ngIf="!isLoading && activeTab === 'letters' && filteredLetters.length > 0" class="ui-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-[13px] whitespace-nowrap">
+              <thead class="bg-zinc-50 dark:bg-white/[0.03] border-b border-zinc-200/80 dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400 font-medium text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th class="px-5 py-3">Document</th>
+                  <th class="px-5 py-3">Language</th>
+                  <th class="px-5 py-3">Created</th>
+                  <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
+                <tr *ngFor="let letter of filteredLetters" class="hover:bg-zinc-50/70 dark:hover:bg-white/[0.02] transition-colors">
+                  <td class="px-5 py-3.5">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                        <lucide-icon name="mail" [size]="15"></lucide-icon>
+                      </div>
+                      <span class="font-medium text-zinc-950 dark:text-zinc-100 truncate max-w-[280px]" [title]="letter.filename">{{ letter.filename || 'Cover Letter' }}</span>
+                    </div>
+                  </td>
+                  <td class="px-5 py-3.5">
+                    <span class="badge-neutral uppercase">{{ letter.language || 'FR' }}</span>
+                  </td>
+                  <td class="px-5 py-3.5 text-zinc-500 dark:text-zinc-400 text-xs tabular-nums">
+                    {{ letter.created_at | date:'mediumDate' }}
+                  </td>
+                  <td class="px-5 py-3.5 text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" (click)="downloadDocument(letter.id, 'letter')" class="btn-secondary btn-sm">
+                        <lucide-icon name="download" [size]="13"></lucide-icon>
+                        <span>Download</span>
+                      </button>
+                      <button type="button" (click)="promptDelete(letter, 'letter')" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400" title="Delete letter">
+                        <lucide-icon name="trash-2" [size]="14"></lucide-icon>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <app-confirm-dialog
+      [open]="!!pendingDelete"
+      title="Delete document?"
+      [message]="'Permanently delete &quot;' + (pendingDelete?.name || '') + '&quot;? This cannot be undone.'"
+      confirmLabel="Delete"
+      [isLoading]="isDeleting"
+      (confirmed)="confirmDelete()"
+      (cancelled)="cancelDelete()">
+    </app-confirm-dialog>
+  </div>
+</div>

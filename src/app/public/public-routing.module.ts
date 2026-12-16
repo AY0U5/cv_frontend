@@ -7,7 +7,7 @@ import {RegisterComponent} from "./register/register.component";
 const routes: Routes = [
   {path:'', component:HomeComponent},
   {path:'sign-in', component:LoginComponent},
-  {path:'sign-up', component:RegisterComponent}
+  {path:'register', component:RegisterComponent}
 ];
 
 @NgModule({

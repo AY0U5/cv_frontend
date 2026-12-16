@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {environment} from "../../../environments/environments";
 import {Context} from "../models/context";
@@ -11,8 +11,16 @@ import {ApplyJob} from "../models/apply-job";
 })
 export class JobSearchService {
   private readonly baseUrl = `${environment.apiUrl}api/jobs`;
+  private readonly dashboardJobsUrl = `${environment.apiUrl}api/dashboard/jobs`;
 
   constructor(private http: HttpClient) {}
+
+  getDashboardJobs(limit = 20, offset = 0): Observable<any> {
+    const params = new HttpParams()
+      .set('limit', String(limit))
+      .set('offset', String(offset));
+    return this.http.get(this.dashboardJobsUrl, { params });
+  }
 
   getContext(payload: Context): Observable<any> {
     return this.http.post(`${this.baseUrl}/context`, payload);

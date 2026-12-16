@@ -1,93 +1,150 @@
-import { Component, Input } from '@angular/core';
-import {JobSearchService} from "../../shared/services/job-search.service";
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { SelectedJob } from '../../shared/models/conversation';
+import { JobSearchService } from '../../shared/services/job-search.service';
+import { ToastService } from '../../shared/services/toast.service';
 
 @Component({
   selector: 'app-job-carousel',
   templateUrl: './job-carousel.component.html'
 })
 export class JobCarouselComponent {
-  jobs: any[] = [
-/*    {
-      id: 1,
-      title: 'Développeur Full Stack',
-      company: 'Smart Service',
-      location: 'Paris, France (Hybride)',
-      contractType: 'CDI',
-      salary: '45k€ - 55k€',
-      description: 'Développement d\'une plateforme d\'apprentissage en ligne. Forte expertise requise sur Angular, Spring Boot et la gestion de thèmes dynamiques (Tailwind CSS).',
-      postedAt: '2026-09-01T08:00:00Z',
-      matchScore: 95,
-      tags: ['Angular', 'Spring Boot', 'Tailwind CSS']
-    },
-    {
-      id: 2,
-      title: 'Ingénieur Frontend (Angular)',
-      company: 'TechFlow Solutions',
-      location: '100% Télétravail',
-      contractType: 'Freelance',
-      salary: '400€ - 500€ / jour',
-      description: 'Création d\'interfaces UI/UX fluides avec prise en charge du mode sombre (Dark Mode) et intégration de l\'i18n via ngx-translate.',
-      postedAt: '2026-09-02T10:30:00Z',
-      matchScore: 88,
-      tags: ['Angular', 'TypeScript', 'UI/UX', 'i18n']
-    },
-    {
-      id: 3,
-      title: 'Lead Tech Frontend',
-      company: 'InnovateTech',
-      location: 'Lyon, France (Présentiel)',
-      contractType: 'CDI',
-      salary: '60k€ - 70k€',
-      description: 'Pilotage de l\'équipe frontend, conception de l\'architecture des composants (Split-screen) et optimisation des performances de rendu.',
-      postedAt: '2026-08-28T14:15:00Z',
-      matchScore: 72,
-      tags: ['Management', 'Architecture', 'Performance']
-    },
-    {
-      id: 4,
-      title: 'Développeur Web Junior',
-      company: 'Digital Start',
-      location: 'Bordeaux, France (Hybride)',
-      contractType: 'CDD',
-      salary: '32k€ - 38k€',
-      description: 'Intégration de maquettes responsives et développement de formulaires dynamiques sous Angular 17+.',
-      postedAt: '2026-09-03T09:00:00Z',
-      matchScore: 65,
-      tags: ['HTML/CSS', 'Angular', 'JavaScript']
-    }*/
-  ];
-  isLoadingJobs: boolean = false;
+  @Input() jobs: SelectedJob[] = [];
+  @Input() isLoadingJobs: boolean = false;
+  @Output() applicationCreated = new EventEmitter<void>();
 
-  @Input() set searchContext(context: any) {
-    if (context && Object.keys(context).length > 0) {
-      this.triggerJobSearch(context);
-    }
+  applyingJobIds = new Set<string>();
+
+  selectedJob: SelectedJob | null = null;
+  selectedJobDetail: any = null;
+  isLoadingDetail = false;
+  detailError: string | null = null;
+
+  constructor(
+    private jobSearchService: JobSearchService,
+    private toast: ToastService
+  ) {}
+
+  getJobId(job: SelectedJob): string {
+    return job.job_offer_id || job.id || '';
   }
 
-  constructor(private jobSearchService: JobSearchService) {}
+  getSummary(job: SelectedJob): string {
+    return job.summary || job.description || '';
+  }
 
-  triggerJobSearch(context: any): void {
-    this.isLoadingJobs = true;
-    this.jobSearchService.searchJobs({ context, page: 1, page_size: 20, sort: 'relevance' }).subscribe({
+  getMatchPercent(job: SelectedJob): number | null {
+    if (job.match_score == null) return null;
+    return job.match_score <= 1 ? Math.round(job.match_score * 100) : Math.round(job.match_score);
+  }
+
+  getSalaryLabel(job: SelectedJob): string {
+    if (job.salary_min == null && job.salary_max == null) return '';
+    const curr = job.salary_currency || 'EUR';
+    if (job.salary_min != null && job.salary_max != null) {
+      return `${job.salary_min}–${job.salary_max} ${curr}`;
+    }
+    return `${job.salary_min ?? job.salary_max} ${curr}`;
+  }
+
+  isApplying(job: SelectedJob): boolean {
+    return this.applyingJobIds.has(this.getJobId(job));
+  }
+
+  openDetail(job: SelectedJob): void {
+    const id = this.getJobId(job);
+    this.selectedJob = job;
+    this.selectedJobDetail = {
+      job: { ...job },
+      freshness: job.freshness || 'unknown',
+      application: job.application ? { apply_url: job.application.application_url } : null
+    };
+    this.detailError = null;
+
+    if (!id) return;
+
+    this.isLoadingDetail = true;
+    this.jobSearchService.getJobById(id).subscribe({
       next: (res) => {
-        this.isLoadingJobs = false;
-        this.jobs = res.results || [];
+        this.isLoadingDetail = false;
+        this.selectedJobDetail = {
+          ...res,
+          job: {
+            ...job,
+            ...(res?.job || {})
+          }
+        };
+        if (res?.freshness) {
+          job.freshness = res.freshness;
+        }
       },
-      error: () => {
-        this.isLoadingJobs = false;
+      error: (err) => {
+        this.isLoadingDetail = false;
+        if (err?.status === 404) {
+          this.detailError = 'Full live details are unavailable for this offer; showing cached summary.';
+        }
       }
     });
   }
 
-  toggleFavorite(job: any): void {
+  closeDetail(): void {
+    this.selectedJob = null;
+    this.selectedJobDetail = null;
+    this.isLoadingDetail = false;
+    this.detailError = null;
+  }
+
+  toggleFavorite(job: SelectedJob, event?: Event): void {
+    event?.stopPropagation();
+    const id = this.getJobId(job);
+    if (!id) return;
+
     if (job.is_saved) {
-      this.jobSearchService.removeFavorite(job.id).subscribe(() => job.is_saved = false);
+      this.jobSearchService.removeFavorite(id).subscribe({
+        next: () => {
+          job.is_saved = false;
+          this.toast.info('Removed from saved jobs.');
+        },
+        error: () => this.toast.error('Could not update saved job.')
+      });
     } else {
-      this.jobSearchService.saveFavorite(job.id).subscribe(() => job.is_saved = true);
+      this.jobSearchService.saveFavorite(id).subscribe({
+        next: () => {
+          job.is_saved = true;
+          this.toast.success('Job saved!');
+        },
+        error: () => this.toast.error('Could not save job.')
+      });
     }
   }
 
-  openApplyModal(job: any): void {
-    // Logique modal / Apply
+  applyToJob(job: SelectedJob, event?: Event): void {
+    event?.stopPropagation();
+    const id = this.getJobId(job);
+    if (!id || this.applyingJobIds.has(id)) return;
+
+    this.applyingJobIds.add(id);
+    this.jobSearchService.applyToJob(id, {}).subscribe({
+      next: (res) => {
+        this.applyingJobIds.delete(id);
+        job.application = {
+          id: res?.application_id || '',
+          status: res?.application_status || 'manual_required',
+          application_url: res?.application_url || null
+        };
+        this.applicationCreated.emit();
+
+        if (res?.application_url) {
+          this.toast.success('Application prepared! Opening external page...');
+          window.open(res.application_url, '_blank', 'noopener');
+        } else {
+          this.toast.info(res?.message || `Status: ${job.application.status}`);
+        }
+      },
+      error: (err) => {
+        this.applyingJobIds.delete(id);
+        const msg = err?.error?.message || 'Failed to prepare application.';
+        this.toast.error(msg);
+      }
+    });
   }
 }

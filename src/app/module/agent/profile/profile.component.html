@@ -1,0 +1,252 @@
+<div class="app-shell">
+
+  <app-sidebar
+    [isMobileOpen]="layout.isMobileOpen"
+    [isCollapsed]="layout.isCollapsed"
+    (closeMobile)="layout.closeMobile()"
+    (toggleCollapse)="layout.toggleCollapse()">
+  </app-sidebar>
+
+  <div class="app-main">
+    <app-page-header
+      title="Search Profile"
+      subtitle="Persistent preferences used by the AI Assistant for job matching and scoring"
+      icon="user-round">
+      <button type="button" (click)="showResetDialog = true" [disabled]="isLoading" class="btn-danger-subtle btn-sm">
+        <lucide-icon name="trash-2" [size]="13"></lucide-icon>
+        <span class="hidden sm:inline">Reset</span>
+      </button>
+      <button type="button" (click)="save()" [disabled]="isSaving || isLoading" class="btn-primary btn-sm">
+        <lucide-icon *ngIf="isSaving" name="loader-circle" [size]="13" class="animate-spin"></lucide-icon>
+        <lucide-icon *ngIf="!isSaving" name="check" [size]="13"></lucide-icon>
+        <span>{{ isSaving ? 'Saving...' : 'Save Profile' }}</span>
+      </button>
+    </app-page-header>
+
+    <main class="app-scroll">
+      <div class="max-w-4xl mx-auto">
+
+        <div *ngIf="isLoading" class="space-y-4">
+          <div *ngFor="let i of [1,2,3]" class="h-40 ui-card animate-pulse"></div>
+        </div>
+
+        <form *ngIf="!isLoading" [formGroup]="profileForm" (ngSubmit)="save()" class="space-y-5 pb-12">
+
+          <!-- Role, Seniority & Compensation -->
+          <div class="ui-card p-5 sm:p-6 space-y-5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+              <lucide-icon name="briefcase-business" [size]="14" class="text-zinc-400"></lucide-icon>
+              <span>Role, Work Mode &amp; Compensation</span>
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div>
+                <label class="form-label">Remote Preference</label>
+                <select formControlName="remote_preference" class="form-select capitalize">
+                  <option *ngFor="let opt of remoteOptions" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Experience Level</label>
+                <select formControlName="experience_level" class="form-select capitalize">
+                  <option *ngFor="let opt of experienceOptions" [value]="opt">{{ opt }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Min Salary</label>
+                <input type="number" formControlName="salary_min" placeholder="45000" class="form-input tabular-nums">
+              </div>
+              <div>
+                <label class="form-label">Max Salary &amp; Currency</label>
+                <div class="flex gap-2">
+                  <input type="number" formControlName="salary_max" placeholder="70000" class="form-input tabular-nums flex-1">
+                  <select formControlName="salary_currency" class="form-select w-24">
+                    <option *ngFor="let curr of currencyOptions" [value]="curr">{{ curr }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Target Titles -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="form-label mb-0">Target Job Titles</label>
+                <button type="button" (click)="addItem('target_titles')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                  <lucide-icon name="plus" [size]="12"></lucide-icon>
+                  <span>Add Title</span>
+                </button>
+              </div>
+              <div formArrayName="target_titles" class="space-y-2">
+                <div *ngFor="let control of getArray('target_titles').controls; let i = index" class="flex gap-2">
+                  <input [formControlName]="i" type="text" placeholder="e.g. Data Engineer, Backend Python Engineer" class="form-input flex-1">
+                  <button type="button" (click)="removeItem('target_titles', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                    <lucide-icon name="x" [size]="14"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skills, Locations & Languages -->
+          <div class="ui-card p-5 sm:p-6 space-y-5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+              <lucide-icon name="sparkles" [size]="14" class="text-zinc-400"></lucide-icon>
+              <span>Skills, Locations &amp; Languages</span>
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="form-label mb-0">Skills &amp; Tech Stack</label>
+                  <button type="button" (click)="addItem('skills')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Add</button>
+                </div>
+                <div formArrayName="skills" class="space-y-2">
+                  <div *ngFor="let control of getArray('skills').controls; let i = index" class="flex gap-2">
+                    <input [formControlName]="i" type="text" placeholder="e.g. Python, Spark, Angular" class="form-input flex-1">
+                    <button type="button" (click)="removeItem('skills', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                      <lucide-icon name="x" [size]="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="form-label mb-0">Preferred Locations</label>
+                  <button type="button" (click)="addItem('locations')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Add</button>
+                </div>
+                <div formArrayName="locations" class="space-y-2">
+                  <div *ngFor="let control of getArray('locations').controls; let i = index" class="flex gap-2">
+                    <input [formControlName]="i" type="text" placeholder="e.g. Paris, Rabat, Remote" class="form-input flex-1">
+                    <button type="button" (click)="removeItem('locations', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                      <lucide-icon name="x" [size]="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="form-label mb-0">Languages</label>
+                  <button type="button" (click)="addItem('languages')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Add</button>
+                </div>
+                <div formArrayName="languages" class="space-y-2">
+                  <div *ngFor="let control of getArray('languages').controls; let i = index" class="flex gap-2">
+                    <input [formControlName]="i" type="text" placeholder="e.g. French, English" class="form-input flex-1">
+                    <button type="button" (click)="removeItem('languages', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                      <lucide-icon name="x" [size]="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="form-label mb-0">Contract / Employment Types</label>
+                  <button type="button" (click)="addItem('employment_types')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Add</button>
+                </div>
+                <div formArrayName="employment_types" class="space-y-2">
+                  <div *ngFor="let control of getArray('employment_types').controls; let i = index" class="flex gap-2">
+                    <input [formControlName]="i" type="text" placeholder="e.g. CDI, Full-time, Internship" class="form-input flex-1">
+                    <button type="button" (click)="removeItem('employment_types', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                      <lucide-icon name="x" [size]="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sectors & Company Filters -->
+          <div class="ui-card p-5 sm:p-6 space-y-5">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+              <lucide-icon name="sliders-horizontal" [size]="14" class="text-zinc-400"></lucide-icon>
+              <span>Sectors &amp; Exclusion Rules</span>
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="form-label mb-0">Target Sectors</label>
+                  <button type="button" (click)="addItem('sectors')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Add</button>
+                </div>
+                <div formArrayName="sectors" class="space-y-2">
+                  <div *ngFor="let control of getArray('sectors').controls; let i = index" class="flex gap-2">
+                    <input [formControlName]="i" type="text" placeholder="e.g. Fintech, AI, SaaS" class="form-input flex-1">
+                    <button type="button" (click)="removeItem('sectors', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                      <lucide-icon name="x" [size]="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="form-label mb-0">Preferred Companies</label>
+                  <button type="button" (click)="addItem('preferred_companies')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Add</button>
+                </div>
+                <div formArrayName="preferred_companies" class="space-y-2">
+                  <div *ngFor="let control of getArray('preferred_companies').controls; let i = index" class="flex gap-2">
+                    <input [formControlName]="i" type="text" placeholder="e.g. Datadog, Mistral" class="form-input flex-1">
+                    <button type="button" (click)="removeItem('preferred_companies', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                      <lucide-icon name="x" [size]="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="form-label mb-0">Excluded Keywords</label>
+                  <button type="button" (click)="addItem('excluded_keywords')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Add</button>
+                </div>
+                <div formArrayName="excluded_keywords" class="space-y-2">
+                  <div *ngFor="let control of getArray('excluded_keywords').controls; let i = index" class="flex gap-2">
+                    <input [formControlName]="i" type="text" placeholder="e.g. Senior, PhD" class="form-input flex-1">
+                    <button type="button" (click)="removeItem('excluded_keywords', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                      <lucide-icon name="x" [size]="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="form-label mb-0">Excluded Companies</label>
+                  <button type="button" (click)="addItem('excluded_companies')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">+ Add</button>
+                </div>
+                <div formArrayName="excluded_companies" class="space-y-2">
+                  <div *ngFor="let control of getArray('excluded_companies').controls; let i = index" class="flex gap-2">
+                    <input [formControlName]="i" type="text" placeholder="e.g. Acme" class="form-input flex-1">
+                    <button type="button" (click)="removeItem('excluded_companies', i)" class="btn-ghost btn-sm px-2 text-zinc-400 hover:text-rose-600">
+                      <lucide-icon name="x" [size]="14"></lucide-icon>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" [disabled]="isSaving" class="btn-primary btn-lg">
+              <lucide-icon *ngIf="isSaving" name="loader-circle" [size]="15" class="animate-spin"></lucide-icon>
+              <lucide-icon *ngIf="!isSaving" name="circle-check" [size]="15"></lucide-icon>
+              <span>{{ isSaving ? 'Saving Preferences...' : 'Save Search Profile' }}</span>
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </main>
+
+    <app-confirm-dialog
+      [open]="showResetDialog"
+      title="Reset search profile?"
+      message="All saved job search preferences will be cleared from your account."
+      confirmLabel="Reset Profile"
+      [isLoading]="isDeleting"
+      (confirmed)="confirmReset()"
+      (cancelled)="showResetDialog = false">
+    </app-confirm-dialog>
+  </div>
+</div>

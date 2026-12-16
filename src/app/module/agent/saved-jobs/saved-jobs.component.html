@@ -1,0 +1,125 @@
+<div class="app-shell">
+
+  <app-sidebar
+    [isMobileOpen]="layout.isMobileOpen"
+    [isCollapsed]="layout.isCollapsed"
+    (closeMobile)="layout.closeMobile()"
+    (toggleCollapse)="layout.toggleCollapse()">
+  </app-sidebar>
+
+  <div class="app-main">
+    <app-page-header
+      title="Saved Jobs"
+      subtitle="Bookmarked opportunities saved for review or tailored applications"
+      icon="bookmark">
+      <button type="button" (click)="loadSavedJobs()" class="btn-secondary btn-sm">
+        <lucide-icon name="refresh-cw" [size]="13" [class.animate-spin]="isLoading"></lucide-icon>
+        <span class="hidden sm:inline">Refresh</span>
+      </button>
+      <a routerLink="/agent/jobs" class="btn-primary btn-sm">
+        <lucide-icon name="briefcase-business" [size]="13"></lucide-icon>
+        <span>Job Matches</span>
+      </a>
+    </app-page-header>
+
+    <main class="app-scroll">
+      <div class="max-w-6xl mx-auto">
+
+        <!-- Loading -->
+        <div *ngIf="isLoading" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div *ngFor="let i of [1,2,3,4]" class="h-44 ui-card animate-pulse"></div>
+        </div>
+
+        <!-- Error -->
+        <div *ngIf="!isLoading && errorMessage" class="alert-error justify-between">
+          <div class="flex items-center gap-2">
+            <lucide-icon name="circle-alert" [size]="15"></lucide-icon>
+            <span>{{ errorMessage }}</span>
+          </div>
+          <button type="button" (click)="loadSavedJobs()" class="btn-secondary btn-sm">Retry</button>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading && savedJobs.length === 0 && !errorMessage" class="ui-card empty-state">
+          <div class="empty-state-icon">
+            <lucide-icon name="bookmark" [size]="20"></lucide-icon>
+          </div>
+          <h3 class="empty-state-title">No saved jobs yet</h3>
+          <p class="empty-state-text">
+            Bookmark promising roles in Job Matches or the AI Assistant to compare requirements and prepare tailored applications.
+          </p>
+          <a routerLink="/agent/jobs" class="btn-primary btn-sm">Browse Job Matches</a>
+        </div>
+
+        <!-- Saved Grid -->
+        <div *ngIf="!isLoading && savedJobs.length > 0" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div *ngFor="let job of savedJobs" class="ui-card-interactive p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200/70 dark:border-white/[0.08] text-zinc-700 dark:text-zinc-200 flex items-center justify-center shrink-0 text-sm font-semibold">
+                    {{ (job.company || job.company_name || 'C').charAt(0) | uppercase }}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-semibold text-zinc-950 dark:text-white truncate">{{ job.title }}</h3>
+                    <p class="text-xs text-indigo-600 dark:text-indigo-400 font-medium truncate">{{ job.company || job.company_name }}</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  (click)="removeJob(job)"
+                  class="p-1.5 rounded-lg text-amber-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors shrink-0"
+                  title="Remove from saved"
+                  aria-label="Remove from saved">
+                  <lucide-icon name="bookmark" [size]="16" class="fill-current"></lucide-icon>
+                </button>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                <span *ngIf="job.location" class="badge-neutral">
+                  <lucide-icon name="map-pin" [size]="10"></lucide-icon>
+                  {{ job.location }}
+                </span>
+                <span *ngIf="job.remote_type" class="badge-neutral capitalize">{{ job.remote_type }}</span>
+                <span *ngIf="job.posted_at || job.date_posted" class="badge-neutral">{{ (job.posted_at || job.date_posted) | date:'shortDate' }}</span>
+              </div>
+
+              <p class="mt-3 text-xs text-zinc-600 dark:text-zinc-400 line-clamp-3 leading-relaxed">
+                {{ job.summary || job.description_snippet || job.description || 'No description preview available.' }}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-zinc-200/70 dark:border-white/[0.06] flex items-center justify-between gap-2">
+              <span *ngIf="getMatchPercent(job) !== null" class="badge-indigo tabular-nums">
+                {{ getMatchPercent(job) }}% match
+              </span>
+              <span *ngIf="getMatchPercent(job) === null"></span>
+
+              <div class="flex items-center gap-2">
+                <a
+                  *ngIf="job.source_url || job.url"
+                  [href]="job.source_url || job.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary btn-sm">
+                  <span>Source</span>
+                  <lucide-icon name="external-link" [size]="12"></lucide-icon>
+                </a>
+                <button
+                  type="button"
+                  (click)="applyToJob(job)"
+                  [disabled]="applyingIds.has(getJobId(job))"
+                  class="btn-primary btn-sm">
+                  <lucide-icon *ngIf="applyingIds.has(getJobId(job))" name="loader-circle" [size]="12" class="animate-spin"></lucide-icon>
+                  <span>Apply</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>

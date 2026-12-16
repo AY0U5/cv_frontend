@@ -1,190 +1,775 @@
-<div class="h-screen w-full bg-slate-50 dark:bg-[#0e0e11] text-slate-900 dark:text-[#e3e3e3] flex flex-col font-sans transition-colors duration-300 overflow-hidden">
+<div class="app-shell">
 
-  <!-- Header de l'éditeur -->
-  <header class="h-16 px-6 border-b border-slate-200 dark:border-white/10 flex justify-between items-center bg-white dark:bg-[#131318] shrink-0 z-10">
-    <div class="flex items-center gap-4">
-      <a routerLink="/agent" class="text-slate-400 hover:text-sky-500 transition-colors">
-        <span class="text-xl">←</span>
-      </a>
-      <h1 class="text-lg font-bold">Éditeur de CV</h1>
-    </div>
-    <div class="flex gap-3">
-      <label class="px-4 py-2 bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 rounded-xl text-xs font-semibold cursor-pointer border border-slate-200 dark:border-white/10 transition-all">
-        <span>📥 Importer</span>
-        <input type="file" class="hidden" (change)="onFileUpload($event)" accept=".pdf,.docx">
+  <app-sidebar
+    [isMobileOpen]="layout.isMobileOpen"
+    [isCollapsed]="layout.isCollapsed"
+    (closeMobile)="layout.closeMobile()"
+    (toggleCollapse)="layout.toggleCollapse()">
+  </app-sidebar>
+
+  <div class="app-main">
+
+    <!-- Unified Editor Header -->
+    <app-page-header
+      title="CV Builder"
+      subtitle="Import resumes with structured extraction, edit every field, and export ATS-ready PDFs"
+      icon="file-text">
+
+      <!-- Mobile Edit/Preview Switcher -->
+      <div class="tab-nav lg:hidden mr-1">
+        <button
+          type="button"
+          (click)="mobileView = 'edit'"
+          class="tab-btn py-1 px-2.5 text-[11px]"
+          [class.tab-btn-active]="mobileView === 'edit'">
+          Edit
+        </button>
+        <button
+          type="button"
+          (click)="mobileView = 'preview'"
+          class="tab-btn py-1 px-2.5 text-[11px]"
+          [class.tab-btn-active]="mobileView === 'preview'">
+          Preview
+        </button>
+      </div>
+
+      <!-- Import & Target Language -->
+      <div class="hidden xl:flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-zinc-100 dark:bg-white/[0.05] border border-zinc-200/80 dark:border-white/[0.08] text-[11px]">
+        <span class="text-zinc-500 dark:text-zinc-400">Import</span>
+        <select [(ngModel)]="extractionLang" [ngModelOptions]="{standalone: true}" aria-label="Import language" class="bg-transparent font-semibold text-zinc-900 dark:text-zinc-100 cursor-pointer">
+          <option value="auto" class="dark:bg-[#111114]">Auto</option>
+          <option value="fr" class="dark:bg-[#111114]">FR</option>
+          <option value="en" class="dark:bg-[#111114]">EN</option>
+        </select>
+        <span class="text-zinc-300 dark:text-white/15 mx-0.5">|</span>
+        <span class="text-zinc-500 dark:text-zinc-400">PDF</span>
+        <select [(ngModel)]="currentLang" [ngModelOptions]="{standalone: true}" aria-label="Target PDF language" class="bg-transparent font-semibold text-zinc-900 dark:text-zinc-100 cursor-pointer">
+          <option value="fr" class="dark:bg-[#111114]">FR</option>
+          <option value="en" class="dark:bg-[#111114]">EN</option>
+        </select>
+      </div>
+
+      <span *ngIf="generatedCvResult?.ats_score != null" class="hidden sm:inline-flex badge-indigo py-1 px-2.5 tabular-nums">
+        ATS {{ generatedCvResult?.ats_score | number:'1.0-0' }}%
+      </span>
+
+      <label [class.pointer-events-none]="isExtracting" [class.opacity-50]="isExtracting" class="btn-secondary btn-sm cursor-pointer">
+        <lucide-icon *ngIf="!isExtracting" name="upload" [size]="13"></lucide-icon>
+        <lucide-icon *ngIf="isExtracting" name="loader-circle" [size]="13" class="animate-spin"></lucide-icon>
+        <span class="hidden sm:inline">{{ isExtracting ? 'Importing...' : 'Import CV' }}</span>
+        <input type="file" class="hidden" [disabled]="isExtracting" (change)="onFileUpload($event)" accept=".pdf,.docx,.txt">
       </label>
-      <button (click)="generatePDF()" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-sky-600/20">
-        📄 Générer PDF
+
+      <a *ngIf="generatedCvResult?.download_url" [href]="generatedCvResult?.download_url" target="_blank" rel="noopener" class="btn-secondary btn-sm text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/30">
+        <lucide-icon name="external-link" [size]="13"></lucide-icon>
+        <span class="hidden sm:inline">Open PDF</span>
+      </a>
+
+      <button type="button" (click)="generatePDF()" [disabled]="isGenerating" class="btn-primary btn-sm">
+        <lucide-icon *ngIf="!isGenerating" name="download" [size]="13"></lucide-icon>
+        <lucide-icon *ngIf="isGenerating" name="loader-circle" [size]="13" class="animate-spin"></lucide-icon>
+        <span>{{ isGenerating ? 'Generating...' : 'Generate PDF' }}</span>
       </button>
-    </div>
-  </header>
+    </app-page-header>
 
-  <!-- Conteneur Split-Screen -->
-  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
+    <!-- Split-Screen Workspace -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
 
-    <!-- COLONNE GAUCHE : Formulaire (Scroll indépendant) -->
-    <section class="w-full lg:w-1/2 h-full overflow-y-auto p-6 border-r border-slate-200 dark:border-white/10 bg-white dark:bg-[#0e0e11]">
-      <form [formGroup]="cvForm" class="max-w-2xl mx-auto space-y-8">
+      <!-- LEFT COLUMN: Structured Form -->
+      <section
+        [ngClass]="mobileView === 'edit' ? 'block' : 'hidden lg:block'"
+        class="w-full lg:w-1/2 xl:w-[54%] h-full overflow-y-auto p-4 sm:p-6 border-r border-zinc-200/80 dark:border-white/[0.08] bg-[#fafafa] dark:bg-[#09090b]">
+        <form [formGroup]="cvForm" class="max-w-2xl mx-auto space-y-5 pb-12">
 
-        <!-- Informations Personnelles -->
-        <div>
-          <h2 class="text-sm font-bold text-sky-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-white/5 pb-2">Informations Personnelles</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold mb-1 text-slate-500">Nom Complet *</label>
-              <input type="text" formControlName="name" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
+          <!-- Extraction Summary -->
+          <div *ngIf="extractionResult" class="ui-card p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <lucide-icon name="circle-check" [size]="16"></lucide-icon>
+                </div>
+                <div class="min-w-0">
+                  <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white">Extraction Summary</h2>
+                  <p class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                    Language: <span class="font-semibold uppercase text-zinc-700 dark:text-zinc-200">{{ extractionResult.detected_language || extractionResult.language }}</span>
+                    <span *ngIf="extractionResult.sections_detected?.length"> · {{ extractionResult.sections_detected?.length }} sections</span>
+                    <span *ngIf="averageConfidenceScore !== null"> · {{ averageConfidenceScore }}% confidence</span>
+                  </p>
+                </div>
+              </div>
+              <button type="button" (click)="showExtractionDetails = !showExtractionDetails" class="btn-ghost btn-sm px-2 text-xs">
+                <span>{{ showExtractionDetails ? 'Hide' : 'Details' }}</span>
+                <lucide-icon [name]="showExtractionDetails ? 'chevron-down' : 'chevron-right'" [size]="13"></lucide-icon>
+              </button>
             </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1 text-slate-500">Email *</label>
-              <input type="email" formControlName="email" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1 text-slate-500">Téléphone *</label>
-              <input type="text" formControlName="phone" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1 text-slate-500">Adresse</label>
-              <input type="text" formControlName="address" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1 text-slate-500">LinkedIn</label>
-              <input type="text" formControlName="linkedin" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1 text-slate-500">GitHub</label>
-              <input type="text" formControlName="github" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500">
-            </div>
-          </div>
-        </div>
 
-        <!-- Résumé -->
-        <div>
-          <h2 class="text-sm font-bold text-sky-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-white/5 pb-2">Résumé Professionnel</h2>
-          <textarea formControlName="professional_summary" rows="3" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 text-sm outline-none focus:ring-1 focus:ring-sky-500"></textarea>
-        </div>
-
-        <!-- Expériences -->
-        <div formArrayName="experience">
-          <div class="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-white/5 pb-2">
-            <h2 class="text-sm font-bold text-sky-500 uppercase tracking-wider">Expériences</h2>
-            <button type="button" (click)="addExperience()" class="text-xs text-sky-500 hover:underline">+ Ajouter</button>
-          </div>
-          <div *ngFor="let exp of experienceControls; let i = index" [formGroupName]="i" class="p-4 mb-4 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10 relative">
-            <button type="button" (click)="removeExperience(i)" class="absolute top-3 right-3 text-red-400 hover:text-red-500 text-xs font-bold">✕</button>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-              <div>
-                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Entreprise</label>
-                <input type="text" formControlName="company" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
-              </div>
-              <div>
-                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Poste</label>
-                <input type="text" formControlName="position" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
-              </div>
-              <div>
-                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Période</label>
-                <input type="text" formControlName="period" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
-              </div>
-              <div>
-                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Lieu</label>
-                <input type="text" formControlName="location" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
-              </div>
+            <div *ngIf="languageMismatchWarning" class="mt-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2">
+              <lucide-icon name="circle-alert" [size]="14" class="shrink-0 mt-0.5"></lucide-icon>
+              <span>{{ languageMismatchWarning }}</span>
             </div>
-            <div>
-              <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Description</label>
-              <textarea formControlName="description" rows="2" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500"></textarea>
-            </div>
-          </div>
-        </div>
 
-        <!-- Éducation -->
-        <div formArrayName="education">
-          <div class="flex justify-between items-center mb-4 border-b border-slate-100 dark:border-white/5 pb-2">
-            <h2 class="text-sm font-bold text-sky-500 uppercase tracking-wider">Formation</h2>
-            <button type="button" (click)="addEducation()" class="text-xs text-sky-500 hover:underline">+ Ajouter</button>
-          </div>
-          <div *ngFor="let edu of educationControls; let i = index" [formGroupName]="i" class="p-4 mb-4 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10 relative">
-            <button type="button" (click)="removeEducation(i)" class="absolute top-3 right-3 text-red-400 hover:text-red-500 text-xs font-bold">✕</button>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-              <div>
-                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Établissement</label>
-                <input type="text" formControlName="institution" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+            <div *ngIf="showExtractionDetails" class="mt-4 space-y-3">
+              <div *ngIf="getConfidenceEntries().length > 0">
+                <div class="form-label mb-2">Section Confidence</div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div *ngFor="let item of getConfidenceEntries()" class="px-2.5 py-2 rounded-lg border text-center"
+                       [ngClass]="{
+                         'bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300': item.score >= 80,
+                         'bg-amber-50/70 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20 text-amber-700 dark:text-amber-300': item.score >= 50 && item.score < 80,
+                         'bg-rose-50/70 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300': item.score < 50
+                       }">
+                    <div class="text-[10px] font-medium uppercase opacity-80">{{ item.label }}</div>
+                    <div class="text-sm font-semibold tabular-nums">{{ item.score }}%</div>
+                  </div>
+                </div>
               </div>
-              <div>
-                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Diplôme</label>
-                <input type="text" formControlName="degree" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+
+              <div *ngIf="extractionResult.sections_detected?.length" class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] text-zinc-500 dark:text-zinc-400 mr-1">Sections:</span>
+                <span *ngFor="let sec of extractionResult.sections_detected" class="badge-neutral">
+                  {{ sec }}
+                </span>
               </div>
-              <div>
-                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Domaine</label>
-                <input type="text" formControlName="field" class="w-full px-3 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none focus:ring-1 focus:ring-sky-500">
+
+              <div *ngIf="getDuplicatesSummary().length > 0" class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Duplicates removed:
+                <span *ngFor="let d of getDuplicatesSummary(); let last = last" class="font-medium text-zinc-800 dark:text-zinc-200">
+                  {{ d.key }} ({{ d.count }})<span *ngIf="!last">, </span>
+                </span>
               </div>
-              <div>
-                <label class="block text-[10px] uppercase font-bold mb-1 text-slate-400">Dates</label>
-                <div class="flex space-x-2">
-                  <input type="date" formControlName="start_date" class="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none">
-                  <input type="date" formControlName="end_date" class="w-full px-2 py-1.5 rounded-md bg-white dark:bg-[#131318] border border-slate-200 dark:border-white/10 text-xs outline-none">
+
+              <div *ngIf="extractionResult.validation_issues?.length" class="space-y-1.5">
+                <div class="form-label mb-1">Validation Notes</div>
+                <div *ngFor="let issue of extractionResult.validation_issues" class="px-3 py-2 rounded-lg border text-xs flex items-start gap-2"
+                     [ngClass]="{
+                       'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-300': issue.severity === 'error',
+                       'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300': issue.severity === 'warning',
+                       'bg-sky-50 dark:bg-sky-500/10 border-sky-200 dark:border-sky-500/20 text-sky-800 dark:text-sky-300': issue.severity !== 'error' && issue.severity !== 'warning'
+                     }">
+                  <lucide-icon name="circle-alert" [size]="14" class="shrink-0 mt-0.5"></lucide-icon>
+                  <div>
+                    <span class="font-semibold uppercase text-[10px] mr-1.5">[{{ issue.field }}]</span>
+                    <span>{{ issue.message }}</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
 
-      </form>
-    </section>
-
-    <!-- COLONNE DROITE : Aperçu A4 en temps réel (Scroll indépendant) -->
-    <section class="w-full lg:w-1/2 h-full overflow-y-auto p-8 bg-slate-200 dark:bg-[#1e1f26] flex justify-center items-start">
-
-      <!-- Feuille A4 simulée -->
-      <div class="w-full max-w-[210mm] min-h-[297mm] bg-white text-slate-900 shadow-2xl p-10 rounded-sm font-serif">
-
-        <!-- En-tête CV -->
-        <div class="text-center border-b-2 border-slate-800 pb-4 mb-4">
-          <h1 class="text-3xl font-bold uppercase tracking-widest text-slate-900">
-            {{ cvForm.get('name')?.value || 'VOTRE NOM' }}
-          </h1>
-          <p class="text-[11px] text-slate-600 mt-2 font-medium space-x-2">
-            <span *ngIf="cvForm.get('email')?.value">{{ cvForm.get('email')?.value }}</span>
-            <span *ngIf="cvForm.get('phone')?.value">| {{ cvForm.get('phone')?.value }}</span>
-            <span *ngIf="cvForm.get('address')?.value">| {{ cvForm.get('address')?.value }}</span>
-          </p>
-          <p class="text-[11px] text-slate-500 mt-1 space-x-2">
-            <span *ngIf="cvForm.get('linkedin')?.value">{{ cvForm.get('linkedin')?.value }}</span>
-            <span *ngIf="cvForm.get('github')?.value">| {{ cvForm.get('github')?.value }}</span>
-          </p>
-        </div>
-
-        <!-- Résumé -->
-        <div *ngIf="cvForm.get('professional_summary')?.value" class="mb-5">
-          <h2 class="text-xs font-bold uppercase tracking-widest text-sky-800 mb-1">Profil</h2>
-          <p class="text-[11px] text-slate-700 leading-relaxed text-justify">{{ cvForm.get('professional_summary')?.value }}</p>
-        </div>
-
-        <!-- Expériences -->
-        <div *ngIf="cvForm.get('experience')?.value.length > 0" class="mb-5">
-          <h2 class="text-xs font-bold uppercase tracking-widest text-sky-800 mb-2 border-b border-slate-300 pb-0.5">Expérience Professionnelle</h2>
-          <div *ngFor="let exp of cvForm.get('experience')?.value" class="mb-3">
-            <div class="flex justify-between items-baseline">
-              <h3 class="text-[11px] font-bold text-slate-900">{{ exp.position || 'Titre du poste' }} <span class="font-normal italic">chez {{ exp.company || 'Entreprise' }}</span></h3>
-              <span class="text-[10px] text-slate-500">{{ exp.period }} | {{ exp.location }}</span>
+          <!-- Target Job Description -->
+          <div class="ui-card p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+                <lucide-icon name="wand-sparkles" [size]="14" class="text-indigo-600 dark:text-indigo-400"></lucide-icon>
+                <span>Target Job Description (ATS Optimization)</span>
+              </h2>
+              <span class="badge-indigo">Optional</span>
             </div>
-            <p class="text-[10px] text-slate-700 mt-1 leading-tight text-justify">{{ exp.description }}</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">
+              Paste a target job offer so the PDF generator highlights matching keywords and computes an ATS score.
+            </p>
+            <textarea formControlName="job_description" rows="3" placeholder="Paste job requirements here (e.g. Senior Data Engineer — Python, Spark, Airflow)..." class="form-textarea resize-y"></textarea>
           </div>
-        </div>
 
-        <!-- Éducation -->
-        <div *ngIf="cvForm.get('education')?.value.length > 0">
-          <h2 class="text-xs font-bold uppercase tracking-widest text-sky-800 mb-2 border-b border-slate-300 pb-0.5">Formation</h2>
-          <div *ngFor="let edu of cvForm.get('education')?.value" class="mb-2">
-            <div class="flex justify-between items-baseline">
-              <h3 class="text-[11px] font-bold text-slate-900">{{ edu.degree || 'Diplôme' }} - {{ edu.field }}</h3>
-              <span class="text-[10px] text-slate-500">{{ edu.start_date }} - {{ edu.end_date }}</span>
+          <!-- Personal Details -->
+          <div class="ui-card p-5"
+               [ngClass]="getSectionConfidence('contact') !== null && getSectionConfidence('contact')! < 60 ? 'border-amber-300 dark:border-amber-500/40' : ''">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+                <lucide-icon name="user-round" [size]="14" class="text-zinc-400"></lucide-icon>
+                <span>Personal Details</span>
+              </h2>
+              <span *ngIf="getSectionConfidence('contact') !== null" class="badge tabular-nums"
+                    [ngClass]="getSectionConfidence('contact')! >= 80 ? 'badge-emerald' : (getSectionConfidence('contact')! >= 50 ? 'badge-amber' : 'badge-rose')">
+                {{ getSectionConfidence('contact') }}%
+              </span>
             </div>
-            <p class="text-[10px] text-slate-700">{{ edu.institution }}</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div>
+                <label class="form-label">Full Name *</label>
+                <input type="text" formControlName="name" placeholder="Marie Dupont" class="form-input">
+              </div>
+              <div>
+                <label class="form-label">Email Address *</label>
+                <input type="email" formControlName="email" placeholder="marie@example.com" class="form-input">
+              </div>
+              <div>
+                <label class="form-label">Phone Number *</label>
+                <input type="text" formControlName="phone" placeholder="+33 6 12 34 56 78" class="form-input">
+              </div>
+              <div>
+                <label class="form-label">Nationality</label>
+                <input type="text" formControlName="nationality" placeholder="Française" class="form-input">
+              </div>
+              <div class="md:col-span-2">
+                <label class="form-label">Address / City</label>
+                <input type="text" formControlName="address" placeholder="Paris, France" class="form-input">
+              </div>
+              <div>
+                <label class="form-label">LinkedIn</label>
+                <input type="text" formControlName="linkedin" placeholder="https://linkedin.com/in/..." class="form-input">
+              </div>
+              <div>
+                <label class="form-label">GitHub</label>
+                <input type="text" formControlName="github" placeholder="https://github.com/..." class="form-input">
+              </div>
+              <div class="md:col-span-2">
+                <label class="form-label">Portfolio / Website</label>
+                <input type="text" formControlName="portfolio" placeholder="https://..." class="form-input">
+              </div>
+            </div>
           </div>
+
+          <!-- Professional Summary -->
+          <div class="ui-card p-5 space-y-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+              <lucide-icon name="file-text" [size]="14" class="text-zinc-400"></lucide-icon>
+              <span>Professional Summary</span>
+            </h2>
+            <textarea formControlName="professional_summary" rows="3" placeholder="Brief overview highlighting your core strengths and experience..." class="form-textarea resize-y"></textarea>
+          </div>
+
+          <!-- Work Experience -->
+          <div formArrayName="experience" class="ui-card p-5"
+               [ngClass]="getSectionConfidence('experience') !== null && getSectionConfidence('experience')! < 60 ? 'border-amber-300 dark:border-amber-500/40' : ''">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+                <lucide-icon name="briefcase" [size]="14" class="text-zinc-400"></lucide-icon>
+                <span>Work Experience</span>
+                <span *ngIf="experienceControls.length > 0" class="badge-neutral tabular-nums">{{ experienceControls.length }}</span>
+                <span *ngIf="getSectionConfidence('experience') !== null" class="badge tabular-nums"
+                      [ngClass]="getSectionConfidence('experience')! >= 80 ? 'badge-emerald' : (getSectionConfidence('experience')! >= 50 ? 'badge-amber' : 'badge-rose')">
+                  {{ getSectionConfidence('experience') }}%
+                </span>
+              </h2>
+              <button type="button" (click)="addExperience()" class="btn-secondary btn-sm">
+                <lucide-icon name="plus" [size]="13"></lucide-icon>
+                <span>Add Position</span>
+              </button>
+            </div>
+
+            <p *ngIf="experienceControls.length === 0" class="text-xs text-zinc-400 italic">No experience entries yet.</p>
+
+            <div class="space-y-3.5">
+              <div *ngFor="let exp of experienceControls; let i = index" [formGroupName]="i" class="ui-panel-muted p-4 relative group space-y-3">
+                <button type="button" (click)="removeExperience(i)" class="absolute top-3 right-3 p-1 rounded text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors" title="Remove position">
+                  <lucide-icon name="trash-2" [size]="14"></lucide-icon>
+                </button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pr-6">
+                  <div>
+                    <label class="form-label">Company</label>
+                    <input type="text" formControlName="company" placeholder="e.g. Acme" class="form-input">
+                  </div>
+                  <div>
+                    <label class="form-label">Position / Title</label>
+                    <input type="text" formControlName="position" placeholder="e.g. Data Engineer" class="form-input">
+                  </div>
+                  <div>
+                    <label class="form-label">Period</label>
+                    <input type="text" formControlName="period" placeholder="e.g. Jan 2024 - Present" class="form-input">
+                  </div>
+                  <div>
+                    <label class="form-label">Location</label>
+                    <input type="text" formControlName="location" placeholder="e.g. Paris" class="form-input">
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label">Description</label>
+                  <textarea formControlName="description" rows="2" placeholder="Role overview..." class="form-textarea"></textarea>
+                </div>
+
+                <!-- Achievements -->
+                <div formArrayName="achievements">
+                  <div class="flex justify-between items-center mb-1.5">
+                    <label class="form-label mb-0">Achievements ({{ getExperienceAchievements(i).length }})</label>
+                    <button type="button" (click)="addExperienceAchievement(i)" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5">
+                      <lucide-icon name="plus" [size]="12"></lucide-icon>
+                      <span>Add</span>
+                    </button>
+                  </div>
+                  <div class="space-y-1.5">
+                    <div *ngFor="let ach of getExperienceAchievements(i).controls; let aIdx = index" class="flex gap-1.5 items-center">
+                      <span class="text-zinc-400 text-xs">•</span>
+                      <input type="text" [formControlName]="aIdx" placeholder="Key achievement..." class="form-input h-8 text-xs">
+                      <button type="button" (click)="removeExperienceAchievement(i, aIdx)" class="p-1 text-zinc-400 hover:text-rose-500 rounded transition-colors" title="Remove achievement">
+                        <lucide-icon name="x" [size]="13"></lucide-icon>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Technologies -->
+                <div formArrayName="technologies">
+                  <div class="flex justify-between items-center mb-1.5">
+                    <label class="form-label mb-0">Technologies ({{ getExperienceTechnologies(i).length }})</label>
+                    <button type="button" (click)="addExperienceTechnology(i)" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5">
+                      <lucide-icon name="plus" [size]="12"></lucide-icon>
+                      <span>Add Tech</span>
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <div *ngFor="let tech of getExperienceTechnologies(i).controls; let tIdx = index" class="flex items-center bg-white dark:bg-[#09090b] border border-zinc-200 dark:border-white/[0.1] rounded-lg overflow-hidden">
+                      <input type="text" [formControlName]="tIdx" placeholder="Python" class="w-28 px-2.5 h-7 text-xs bg-transparent">
+                      <button type="button" (click)="removeExperienceTechnology(i, tIdx)" class="px-1.5 h-7 text-zinc-400 hover:text-rose-500 transition-colors" title="Remove technology">
+                        <lucide-icon name="x" [size]="12"></lucide-icon>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Education -->
+          <div formArrayName="education" class="ui-card p-5"
+               [ngClass]="getSectionConfidence('education') !== null && getSectionConfidence('education')! < 60 ? 'border-amber-300 dark:border-amber-500/40' : ''">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+                <lucide-icon name="graduation-cap" [size]="14" class="text-zinc-400"></lucide-icon>
+                <span>Education</span>
+                <span *ngIf="educationControls.length > 0" class="badge-neutral tabular-nums">{{ educationControls.length }}</span>
+                <span *ngIf="getSectionConfidence('education') !== null" class="badge tabular-nums"
+                      [ngClass]="getSectionConfidence('education')! >= 80 ? 'badge-emerald' : (getSectionConfidence('education')! >= 50 ? 'badge-amber' : 'badge-rose')">
+                  {{ getSectionConfidence('education') }}%
+                </span>
+              </h2>
+              <button type="button" (click)="addEducation()" class="btn-secondary btn-sm">
+                <lucide-icon name="plus" [size]="13"></lucide-icon>
+                <span>Add Degree</span>
+              </button>
+            </div>
+
+            <p *ngIf="educationControls.length === 0" class="text-xs text-zinc-400 italic">No education entries yet.</p>
+
+            <div class="space-y-3.5">
+              <div *ngFor="let edu of educationControls; let i = index" [formGroupName]="i" class="ui-panel-muted p-4 relative group">
+                <button type="button" (click)="removeEducation(i)" class="absolute top-3 right-3 p-1 rounded text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors" title="Remove education">
+                  <lucide-icon name="trash-2" [size]="14"></lucide-icon>
+                </button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pr-6">
+                  <div>
+                    <label class="form-label">Institution</label>
+                    <input type="text" formControlName="institution" placeholder="e.g. INSA Lyon" class="form-input">
+                  </div>
+                  <div>
+                    <label class="form-label">Degree</label>
+                    <input type="text" formControlName="degree" placeholder="e.g. Master" class="form-input">
+                  </div>
+                  <div>
+                    <label class="form-label">Field of Study</label>
+                    <input type="text" formControlName="field" placeholder="Computer Science" class="form-input">
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="form-label">Start Date</label>
+                      <input type="text" formControlName="start_date" placeholder="2018" class="form-input">
+                    </div>
+                    <div>
+                      <label class="form-label">End Date</label>
+                      <input type="text" formControlName="end_date" placeholder="2020" class="form-input">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="form-label">Location</label>
+                    <input type="text" formControlName="location" placeholder="e.g. Lyon" class="form-input">
+                  </div>
+                  <div>
+                    <label class="form-label">GPA / Mention</label>
+                    <input type="text" formControlName="gpa" placeholder="e.g. 15.5" class="form-input">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Projects -->
+          <div formArrayName="projects" class="ui-card p-5"
+               [ngClass]="getSectionConfidence('projects') !== null && getSectionConfidence('projects')! < 60 ? 'border-amber-300 dark:border-amber-500/40' : ''">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+                <lucide-icon name="folder-open" [size]="14" class="text-zinc-400"></lucide-icon>
+                <span>Projects</span>
+                <span *ngIf="projectControls.length > 0" class="badge-neutral tabular-nums">{{ projectControls.length }}</span>
+                <span *ngIf="getSectionConfidence('projects') !== null" class="badge tabular-nums"
+                      [ngClass]="getSectionConfidence('projects')! >= 80 ? 'badge-emerald' : (getSectionConfidence('projects')! >= 50 ? 'badge-amber' : 'badge-rose')">
+                  {{ getSectionConfidence('projects') }}%
+                </span>
+              </h2>
+              <button type="button" (click)="addProject()" class="btn-secondary btn-sm">
+                <lucide-icon name="plus" [size]="13"></lucide-icon>
+                <span>Add Project</span>
+              </button>
+            </div>
+
+            <p *ngIf="projectControls.length === 0" class="text-xs text-zinc-400 italic">No projects yet.</p>
+
+            <div class="space-y-3.5">
+              <div *ngFor="let proj of projectControls; let i = index" [formGroupName]="i" class="ui-panel-muted p-4 relative group space-y-3">
+                <button type="button" (click)="removeProject(i)" class="absolute top-3 right-3 p-1 rounded text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors" title="Remove project">
+                  <lucide-icon name="trash-2" [size]="14"></lucide-icon>
+                </button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pr-6">
+                  <div class="md:col-span-2">
+                    <label class="form-label">Project Title</label>
+                    <input type="text" formControlName="title" placeholder="e.g. AI Workflow Platform" class="form-input">
+                  </div>
+                  <div>
+                    <label class="form-label">GitHub Repository</label>
+                    <input type="text" formControlName="github" placeholder="https://github.com/..." class="form-input">
+                  </div>
+                  <div>
+                    <label class="form-label">Demo URL</label>
+                    <input type="text" formControlName="demo" placeholder="https://..." class="form-input">
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label">Description</label>
+                  <textarea formControlName="description" rows="2" placeholder="Describe the project and impact..." class="form-textarea"></textarea>
+                </div>
+
+                <div formArrayName="technologies">
+                  <div class="flex justify-between items-center mb-1.5">
+                    <label class="form-label mb-0">Technologies ({{ getProjectTechnologies(i).length }})</label>
+                    <button type="button" (click)="addProjectTechnology(i)" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5">
+                      <lucide-icon name="plus" [size]="12"></lucide-icon>
+                      <span>Add Tech</span>
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    <div *ngFor="let tech of getProjectTechnologies(i).controls; let tIdx = index" class="flex items-center bg-white dark:bg-[#09090b] border border-zinc-200 dark:border-white/[0.1] rounded-lg overflow-hidden">
+                      <input type="text" [formControlName]="tIdx" placeholder="Angular" class="w-28 px-2.5 h-7 text-xs bg-transparent">
+                      <button type="button" (click)="removeProjectTechnology(i, tIdx)" class="px-1.5 h-7 text-zinc-400 hover:text-rose-500 transition-colors" title="Remove technology">
+                        <lucide-icon name="x" [size]="12"></lucide-icon>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Certifications -->
+          <div formArrayName="certifications" class="ui-card p-5">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-2">
+                <lucide-icon name="award" [size]="14" class="text-zinc-400"></lucide-icon>
+                <span>Certifications</span>
+                <span *ngIf="certificationControls.length > 0" class="badge-neutral tabular-nums">{{ certificationControls.length }}</span>
+              </h2>
+              <button type="button" (click)="addCertification()" class="btn-secondary btn-sm">
+                <lucide-icon name="plus" [size]="13"></lucide-icon>
+                <span>Add Certification</span>
+              </button>
+            </div>
+
+            <p *ngIf="certificationControls.length === 0" class="text-xs text-zinc-400 italic">No certifications yet.</p>
+
+            <div class="space-y-3">
+              <div *ngFor="let cert of certificationControls; let i = index" [formGroupName]="i" class="ui-panel-muted p-3.5 pr-9 relative grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button type="button" (click)="removeCertification(i)" class="absolute top-2.5 right-2.5 p-1 rounded text-zinc-400 hover:text-rose-600 transition-colors" title="Remove certification">
+                  <lucide-icon name="trash-2" [size]="14"></lucide-icon>
+                </button>
+                <div>
+                  <label class="form-label">Name</label>
+                  <input type="text" formControlName="name" placeholder="AWS SAA" class="form-input">
+                </div>
+                <div>
+                  <label class="form-label">Issuer</label>
+                  <input type="text" formControlName="issuer" placeholder="Amazon" class="form-input">
+                </div>
+                <div>
+                  <label class="form-label">Year</label>
+                  <input type="text" formControlName="year" placeholder="2023" class="form-input">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Languages & Skills -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Languages -->
+            <div formArrayName="languages" class="ui-card p-5">
+              <div class="flex justify-between items-center mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-1.5">
+                  <lucide-icon name="globe" [size]="14" class="text-zinc-400"></lucide-icon>
+                  <span>Languages</span>
+                  <span *ngIf="languageControls.length > 0" class="badge-neutral tabular-nums">{{ languageControls.length }}</span>
+                </h2>
+                <button type="button" (click)="addLanguage()" class="btn-secondary btn-sm h-7 px-2">+ Add</button>
+              </div>
+              <div class="space-y-2">
+                <div *ngFor="let lang of languageControls; let i = index" [formGroupName]="i" class="flex gap-2">
+                  <input type="text" placeholder="English" formControlName="language" class="form-input h-8 text-xs flex-1">
+                  <input type="text" placeholder="C1 / Fluent" formControlName="level" class="form-input h-8 text-xs w-1/3">
+                  <button type="button" (click)="removeLanguage(i)" class="px-1.5 text-zinc-400 hover:text-rose-500 rounded transition-colors">
+                    <lucide-icon name="x" [size]="13"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Skills -->
+            <div formArrayName="skills" class="ui-card p-5"
+                 [ngClass]="getSectionConfidence('skills') !== null && getSectionConfidence('skills')! < 60 ? 'border-amber-300 dark:border-amber-500/40' : ''">
+              <div class="flex justify-between items-center mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-1.5">
+                  <lucide-icon name="sparkles" [size]="14" class="text-zinc-400"></lucide-icon>
+                  <span>Skills</span>
+                  <span *ngIf="skillsControls.length > 0" class="badge-neutral tabular-nums">{{ skillsControls.length }}</span>
+                  <span *ngIf="getSectionConfidence('skills') !== null" class="badge tabular-nums"
+                        [ngClass]="getSectionConfidence('skills')! >= 80 ? 'badge-emerald' : (getSectionConfidence('skills')! >= 50 ? 'badge-amber' : 'badge-rose')">
+                    {{ getSectionConfidence('skills') }}%
+                  </span>
+                </h2>
+                <button type="button" (click)="addSkill()" class="btn-secondary btn-sm h-7 px-2">+ Add</button>
+              </div>
+              <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                <div *ngFor="let skill of skillsControls; let i = index" class="flex gap-2">
+                  <input type="text" [formControlName]="i" placeholder="Python, SQL, Docker" class="form-input h-8 text-xs flex-1">
+                  <button type="button" (click)="removeSkill(i)" class="px-1.5 text-zinc-400 hover:text-rose-500 rounded transition-colors">
+                    <lucide-icon name="x" [size]="13"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interests & Personal Qualities -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div formArrayName="interests" class="ui-card p-5">
+              <div class="flex justify-between items-center mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-1.5">
+                  <lucide-icon name="heart" [size]="14" class="text-zinc-400"></lucide-icon>
+                  <span>Interests</span>
+                  <span *ngIf="interestsControls.length > 0" class="badge-neutral tabular-nums">{{ interestsControls.length }}</span>
+                </h2>
+                <button type="button" (click)="addInterest()" class="btn-secondary btn-sm h-7 px-2">+ Add</button>
+              </div>
+              <p *ngIf="interestsControls.length === 0" class="text-xs text-zinc-400 italic">No interests extracted.</p>
+              <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div *ngFor="let interest of interestsControls; let i = index" class="flex gap-2">
+                  <input type="text" [formControlName]="i" placeholder="Open-source, Chess" class="form-input h-8 text-xs flex-1">
+                  <button type="button" (click)="removeInterest(i)" class="px-1.5 text-zinc-400 hover:text-rose-500 rounded transition-colors">
+                    <lucide-icon name="x" [size]="13"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div formArrayName="personal_qualities" class="ui-card p-5">
+              <div class="flex justify-between items-center mb-3">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-950 dark:text-white flex items-center gap-1.5">
+                  <lucide-icon name="check" [size]="14" class="text-zinc-400"></lucide-icon>
+                  <span>Personal Qualities</span>
+                  <span *ngIf="personalQualitiesControls.length > 0" class="badge-neutral tabular-nums">{{ personalQualitiesControls.length }}</span>
+                </h2>
+                <button type="button" (click)="addPersonalQuality()" class="btn-secondary btn-sm h-7 px-2">+ Add</button>
+              </div>
+              <p *ngIf="personalQualitiesControls.length === 0" class="text-xs text-zinc-400 italic">No personal qualities extracted.</p>
+              <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div *ngFor="let quality of personalQualitiesControls; let i = index" class="flex gap-2">
+                  <input type="text" [formControlName]="i" placeholder="Rigorous, Team player" class="form-input h-8 text-xs flex-1">
+                  <button type="button" (click)="removePersonalQuality(i)" class="px-1.5 text-zinc-400 hover:text-rose-500 rounded transition-colors">
+                    <lucide-icon name="x" [size]="13"></lucide-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </form>
+      </section>
+
+      <!-- RIGHT COLUMN: Classic LaTeX Serif A4 Preview -->
+      <section
+        [ngClass]="mobileView === 'preview' ? 'flex' : 'hidden lg:flex'"
+        class="w-full lg:w-1/2 xl:w-[46%] h-full overflow-y-auto p-4 sm:p-6 xl:p-8 justify-center items-start bg-zinc-100/80 dark:bg-[#09090b]">
+
+        <div class="w-full max-w-[210mm] min-h-[297mm] bg-white text-black shadow-popover px-8 sm:px-10 py-8 sm:py-9 rounded-sm font-serif leading-[1.38] border border-zinc-200/90">
+
+          <!-- En-tête CV -->
+          <header class="text-center mb-4">
+            <h1 class="text-[22px] font-bold uppercase tracking-[0.04em] text-black mb-1.5">
+              {{ cvForm.get('name')?.value || 'VOTRE NOM' }}
+            </h1>
+
+            <div class="flex items-center justify-center flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-900">
+              <span *ngIf="cvForm.get('address')?.value" class="inline-flex items-center gap-1">
+                <svg class="w-3 h-3 fill-black shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+                <span>{{ cvForm.get('address')?.value }}</span>
+              </span>
+              <span *ngIf="cvForm.get('nationality')?.value" class="inline-flex items-center gap-1">
+                <span>{{ cvForm.get('nationality')?.value }}</span>
+              </span>
+              <span *ngIf="cvForm.get('phone')?.value" class="inline-flex items-center gap-1">
+                <svg class="w-3 h-3 fill-black shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>
+                <span>{{ cvForm.get('phone')?.value }}</span>
+              </span>
+              <span *ngIf="cvForm.get('email')?.value" class="inline-flex items-center gap-1">
+                <svg class="w-3 h-3 fill-black shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                <span>{{ cvForm.get('email')?.value }}</span>
+              </span>
+            </div>
+
+            <div *ngIf="cvForm.get('github')?.value || cvForm.get('linkedin')?.value || cvForm.get('portfolio')?.value" class="flex items-center justify-center flex-wrap gap-x-4 gap-y-1 text-[11px] text-neutral-900 mt-1">
+              <span *ngIf="cvForm.get('github')?.value" class="inline-flex items-center gap-1">
+                <svg class="w-3 h-3 fill-black shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12 0 1.53-.01 2.77-.01 3.14 0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+                <span>{{ stripUrlProtocol(cvForm.get('github')?.value) }}</span>
+              </span>
+              <span *ngIf="cvForm.get('linkedin')?.value" class="inline-flex items-center gap-1">
+                <svg class="w-3 h-3 fill-black shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                <span>{{ stripUrlProtocol(cvForm.get('linkedin')?.value) }}</span>
+              </span>
+              <span *ngIf="cvForm.get('portfolio')?.value" class="inline-flex items-center gap-1">
+                <svg class="w-3 h-3 fill-black shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38a16.52 16.52 0 0 0 0 4H4.26zm.81 2h2.95a15.65 15.65 0 0 0 1.38 3.56A8.03 8.03 0 0 1 5.07 16zm2.95-8H5.07a8.03 8.03 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.02 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66a14.4 14.4 0 0 1 0-4h4.68a14.4 14.4 0 0 1 0 4zm.25 5.56A15.65 15.65 0 0 0 15.98 16h2.95a8.03 8.03 0 0 1-4.34 3.56zM16.36 14a16.52 16.52 0 0 0 0-4h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>
+                <span>{{ stripUrlProtocol(cvForm.get('portfolio')?.value) }}</span>
+              </span>
+            </div>
+          </header>
+
+          <!-- PROFIL -->
+          <section *ngIf="cvForm.get('professional_summary')?.value" class="mb-4">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-2">
+              {{ sectionTitles.profile }}
+            </h2>
+            <p class="text-[11.5px] text-neutral-900 leading-[1.45] text-justify whitespace-pre-line">
+              {{ cvForm.get('professional_summary')?.value }}
+            </p>
+          </section>
+
+          <!-- FORMATION -->
+          <section *ngIf="previewEducation.length > 0" class="mb-4">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-2">
+              {{ sectionTitles.education }}
+            </h2>
+            <div *ngFor="let edu of previewEducation" class="mb-2 last:mb-0">
+              <div class="flex justify-between items-baseline gap-4">
+                <div class="text-[11.5px] font-bold text-black">
+                  {{ edu.degree }}<span *ngIf="edu.field && (!edu.degree || !edu.degree.toLowerCase().includes(edu.field.toLowerCase()))">{{ edu.degree ? ' ' : '' }}{{ edu.field }}</span>
+                </div>
+                <div class="text-[11px] text-neutral-900 shrink-0 text-right">
+                  {{ formatDateRange(edu.start_date, edu.end_date) }}
+                </div>
+              </div>
+              <div class="flex justify-between items-baseline gap-4 italic text-[11px] text-neutral-800">
+                <div>
+                  {{ edu.institution }}<span *ngIf="edu.gpa" class="not-italic text-neutral-700"> — {{ edu.gpa }}</span>
+                </div>
+                <div class="shrink-0 text-right">{{ edu.location }}</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- EXPÉRIENCE PROFESSIONNELLE -->
+          <section *ngIf="previewExperiences.length > 0" class="mb-4">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-2">
+              {{ sectionTitles.experience }}
+            </h2>
+            <div *ngFor="let exp of previewExperiences" class="mb-3 last:mb-0">
+              <div class="flex justify-between items-baseline gap-4">
+                <div class="text-[11.5px] font-bold text-black">{{ exp.position }}</div>
+                <div class="text-[11px] text-neutral-900 shrink-0 text-right">{{ exp.period }}</div>
+              </div>
+              <div class="flex justify-between items-baseline gap-4 italic text-[11px] text-neutral-800 mb-1">
+                <div>{{ exp.company }}</div>
+                <div class="shrink-0 text-right">{{ exp.location }}</div>
+              </div>
+              <p *ngIf="exp.description" class="text-[11.5px] text-neutral-900 leading-[1.42] text-justify whitespace-pre-line mb-1">
+                {{ exp.description }}
+              </p>
+              <ul *ngIf="cleanStringList(exp.achievements).length > 0" class="list-disc pl-5 space-y-0.5 text-[11.5px] text-neutral-900 leading-[1.4] text-justify">
+                <li *ngFor="let ach of cleanStringList(exp.achievements)">{{ ach }}</li>
+              </ul>
+              <p *ngIf="cleanStringList(exp.technologies).length > 0" class="text-[11px] text-neutral-800 mt-1">
+                <span class="font-bold">{{ sectionTitles.technologies }} :</span>
+                {{ cleanStringList(exp.technologies).join(', ') }}
+              </p>
+            </div>
+          </section>
+
+          <!-- COMPÉTENCES TECHNIQUES -->
+          <section *ngIf="previewSkills.length > 0" class="mb-4">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-2">
+              {{ sectionTitles.skills }}
+            </h2>
+            <p class="text-[11.5px] text-neutral-900 leading-[1.45]">
+              {{ previewSkills.join(', ') }}
+            </p>
+          </section>
+
+          <!-- PROJETS -->
+          <section *ngIf="previewProjects.length > 0" class="mb-4">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-2">
+              {{ sectionTitles.projects }}
+            </h2>
+            <div *ngFor="let proj of previewProjects" class="mb-2.5 last:mb-0">
+              <div class="flex justify-between items-baseline gap-4 mb-0.5">
+                <div class="text-[11.5px] font-bold text-black">{{ proj.title }}</div>
+                <div class="text-[10.5px] italic text-neutral-700 shrink-0 text-right flex gap-2">
+                  <span *ngIf="proj.github">{{ stripUrlProtocol(proj.github) }}</span>
+                  <span *ngIf="proj.demo">{{ stripUrlProtocol(proj.demo) }}</span>
+                </div>
+              </div>
+              <p *ngIf="proj.description" class="text-[11.5px] text-neutral-900 leading-[1.42] text-justify whitespace-pre-line">
+                {{ proj.description }}
+              </p>
+              <p *ngIf="cleanStringList(proj.technologies).length > 0" class="text-[11px] text-neutral-800 mt-0.5">
+                <span class="font-bold">{{ sectionTitles.technologies }} :</span>
+                {{ cleanStringList(proj.technologies).join(', ') }}
+              </p>
+            </div>
+          </section>
+
+          <!-- CERTIFICATIONS -->
+          <section *ngIf="previewCertifications.length > 0" class="mb-4">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-2">
+              {{ sectionTitles.certifications }}
+            </h2>
+            <div *ngFor="let cert of previewCertifications" class="flex justify-between items-baseline gap-4 text-[11.5px] mb-1 last:mb-0">
+              <div>
+                <span class="font-bold text-black">{{ cert.name }}</span>
+                <span *ngIf="cert.issuer" class="italic text-neutral-800"> — {{ cert.issuer }}</span>
+              </div>
+              <span *ngIf="cert.year" class="text-neutral-900 shrink-0">{{ cert.year }}</span>
+            </div>
+          </section>
+
+          <!-- LANGUES -->
+          <section *ngIf="previewLanguages.length > 0" class="mb-4">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-1.5">
+              {{ sectionTitles.languages }}
+            </h2>
+            <p class="text-[11.5px] text-neutral-900">
+              <ng-container *ngFor="let lang of previewLanguages; let last = last">
+                <span>{{ lang.language }}<span *ngIf="lang.level"> : {{ lang.level }}</span></span>
+                <span *ngIf="!last" class="mx-2 text-neutral-500">|</span>
+              </ng-container>
+            </p>
+          </section>
+
+          <!-- CENTRES D'INTÉRÊT -->
+          <section *ngIf="previewInterests.length > 0" class="mb-4">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-1.5">
+              {{ sectionTitles.interests }}
+            </h2>
+            <p class="text-[11.5px] text-neutral-900">
+              {{ previewInterests.join('  |  ') }}
+            </p>
+          </section>
+
+          <!-- QUALITÉS PERSONNELLES -->
+          <section *ngIf="previewPersonalQualities.length > 0" class="mb-2">
+            <h2 class="text-[12px] font-bold uppercase tracking-[0.06em] text-black border-b border-black pb-0.5 mb-1.5">
+              {{ sectionTitles.qualities }}
+            </h2>
+            <p class="text-[11.5px] text-neutral-900">
+              {{ previewPersonalQualities.join('  |  ') }}
+            </p>
+          </section>
+
         </div>
-
-      </div>
-
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 </div>

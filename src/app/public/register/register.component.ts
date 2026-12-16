@@ -2,8 +2,8 @@ import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
-import { ThemeService } from "../../shared/services/theme.service";
-import {AuthService} from "../../shared/services/auth.service";
+import { ThemeService } from '../../shared/services/theme.service';
+import { AuthService } from '../../shared/services/auth.service';
 
 @Component({
   selector: 'app-register',
@@ -84,7 +84,7 @@ export class RegisterComponent {
         if (response?.access_token) {
           localStorage.setItem('access_token', response.access_token);
         }
-        this.router.navigate(['/builder']);
+        this.router.navigate(['/agent']);
       },
       error: (err) => {
         this.isLoading = false;

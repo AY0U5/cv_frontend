@@ -1,106 +1,305 @@
-<!-- CONTENEUR GLOBAL DU CHAT -->
-<div class="flex-1 flex flex-col h-full w-full relative">
+<div class="flex-1 flex flex-col h-full w-full relative bg-[#fafafa] dark:bg-[#09090b]">
 
-  <!-- ZONE PRINCIPALE (Centrée si vide, Scrollable si messages, Sans scrollbar visible) -->
-  <main #chatContainer (scroll)="onChatScroll()"
-        class="w-full flex-1 overflow-y-auto no-scrollbar scroll-smooth flex flex-col transition-all duration-300"
-        [ngClass]="messages.length === 0 ? 'justify-center items-center px-4 sm:px-8' : 'px-4 sm:px-8 py-6 space-y-4 max-w-3xl mx-auto block'">
+  <!-- Chat Top Bar -->
+  <header class="h-14 px-4 sm:px-6 border-b border-zinc-200/80 dark:border-white/[0.08] flex items-center justify-between bg-white/90 dark:bg-[#111114]/90 backdrop-blur-md shrink-0 z-10">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button
+        type="button"
+        (click)="toggleHistory.emit()"
+        class="p-1.5 -ml-1 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors"
+        title="Toggle conversation history"
+        aria-label="Toggle conversation history">
+        <lucide-icon name="history" [size]="16"></lucide-icon>
+      </button>
 
-    <!-- ========================================== -->
-    <!-- ÉTAT VIDE : TITRE + INPUT AU MILIEU        -->
-    <!-- ========================================== -->
-    <ng-container *ngIf="messages.length === 0">
-      <div class="w-full max-w-2xl text-center space-y-4 mb-8 animate-message">
-        <h2 class="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
-          Assistant Carrière & CV
+      <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+        <lucide-icon name="wand-sparkles" [size]="15"></lucide-icon>
+      </div>
+
+      <div class="min-w-0">
+        <h2 class="text-sm font-semibold text-zinc-950 dark:text-white leading-tight truncate">
+          {{ activeConversation?.title || 'AI Career Assistant' }}
         </h2>
-        <p class="text-sm sm:text-base text-slate-500 dark:text-slate-400">
-          Décrivez votre profil, cherchez des offres ciblées ou générez un CV optimisé ATS.
+        <div class="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>Ready to assist</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        *ngIf="activeConversation?.id"
+        type="button"
+        (click)="refreshConversation()"
+        [disabled]="convState.isLoadingMessages$ | async"
+        title="Reload messages"
+        aria-label="Reload messages"
+        class="btn-secondary btn-sm px-2">
+        <lucide-icon name="refresh-cw" [size]="13" [class.animate-spin]="convState.isLoadingMessages$ | async"></lucide-icon>
+      </button>
+
+      <button
+        type="button"
+        (click)="startNewChat()"
+        class="btn-primary btn-sm">
+        <lucide-icon name="plus" [size]="13"></lucide-icon>
+        <span class="hidden sm:inline">New Chat</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Scroll Area -->
+  <main #chatContainer (scroll)="onChatScroll()"
+        class="w-full flex-1 overflow-y-auto scroll-smooth flex flex-col"
+        [ngClass]="messages.length === 0 && !pendingUserText && !(convState.isLoadingMessages$ | async) ? 'justify-center items-center px-4 sm:px-6' : 'px-4 sm:px-6 py-6 space-y-5 max-w-3xl mx-auto block'">
+
+    <!-- Loading Messages -->
+    <div *ngIf="(convState.isLoadingMessages$ | async) && messages.length === 0" class="py-12 flex flex-col items-center justify-center gap-2 text-xs text-zinc-400">
+      <lucide-icon name="loader-circle" [size]="20" class="animate-spin text-indigo-600 dark:text-indigo-400"></lucide-icon>
+      <span>Loading conversation...</span>
+    </div>
+
+    <!-- Empty State -->
+    <ng-container *ngIf="messages.length === 0 && !pendingUserText && !(convState.isLoadingMessages$ | async)">
+      <div class="w-full max-w-xl text-center space-y-2.5 mb-6 animate-fade-in">
+        <div class="w-11 h-11 mx-auto rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-500/20 flex items-center justify-center mb-3">
+          <lucide-icon name="sparkles" [size]="20"></lucide-icon>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-semibold text-zinc-950 dark:text-white tracking-tight">
+          How can I help your job search today?
+        </h2>
+        <p class="text-xs sm:text-[13px] text-zinc-500 dark:text-zinc-400 max-w-md mx-auto leading-relaxed">
+          Search for matching jobs, refine a stored document by reference (e.g. CV_xxxxxx), or prepare applications.
         </p>
       </div>
 
-      <!-- Boîte de saisie centrale -->
-      <div class="w-full max-w-2xl animate-message">
-        <div class="bg-white dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 rounded-3xl px-5 py-3 flex items-center space-x-4 focus-within:ring-2 focus-within:ring-slate-500/20 shadow-sm min-h-[60px] transition-all">
+      <!-- Prompt Starters -->
+      <div class="w-full max-w-xl grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5 animate-slide-up">
+        <button
+          type="button"
+          (click)="sendMessage('Je cherche des postes Backend Python ou Data Engineer à distance en Europe')"
+          class="ui-card-interactive p-3.5 text-left group">
+          <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">Search matching jobs</div>
+          <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Find and rank remote tech roles</div>
+        </button>
+
+        <button
+          type="button"
+          (click)="sendMessage('Quelles compétences clés manquent le plus souvent sur mon profil pour des postes Data / Full-Stack ?')"
+          class="ui-card-interactive p-3.5 text-left group">
+          <div class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">ATS &amp; skill recommendations</div>
+          <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">Identify keywords and CV improvements</div>
+        </button>
+      </div>
+
+      <!-- Centered Composer -->
+      <div class="w-full max-w-xl animate-slide-up">
+        <div class="ui-card p-2 pl-3.5 flex items-end gap-2 shadow-popover focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/15 transition-all">
           <textarea
+            #chatInput
             [(ngModel)]="userInput"
             (input)="autoResizeInput($event)"
-            (keyup.enter)="sendMessage()"
+            (keydown.enter)="onEnterKey($event)"
             rows="1"
-            placeholder="Ex: Je cherche un stage de Data Engineer à Paris..."
-            class="flex-1 bg-transparent text-slate-900 dark:text-white focus:outline-none text-sm sm:text-base resize-none self-center max-h-32 overflow-y-auto no-scrollbar py-0 my-auto flex items-center"></textarea>
+            placeholder="Ask anything or search jobs (e.g. Data Engineer roles in Paris)..."
+            class="flex-1 bg-transparent text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 text-[13px] resize-none max-h-32 overflow-y-auto no-scrollbar py-2"></textarea>
+
           <button
+            type="button"
             (click)="sendMessage()"
             [disabled]="isLoadingChat || !userInput.trim()"
-            class="p-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-20 text-white rounded-full transition-all shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+            aria-label="Send message"
+            class="btn-primary h-8 w-8 p-0 shrink-0">
+            <lucide-icon name="send" [size]="14"></lucide-icon>
           </button>
         </div>
       </div>
     </ng-container>
 
+    <!-- Conversation Messages -->
+    <ng-container *ngIf="messages.length > 0 || pendingUserText">
 
-    <!-- ========================================== -->
-    <!-- ÉTAT CONVERSATION : MESSAGES & CAROUSEL    -->
-    <!-- ========================================== -->
-    <ng-container *ngIf="messages.length > 0">
+      <div *ngFor="let msg of messages" class="flex flex-col space-y-2 animate-fade-in">
+        <div class="flex w-full" [ngClass]="{'justify-end': msg.role === 'user', 'justify-start': msg.role === 'assistant'}">
 
-      <div *ngFor="let msg of messages" class="flex flex-col space-y-1 animate-message">
-        <div class="flex w-full mb-6" [ngClass]="{'justify-end': msg.role === 'user', 'justify-start': msg.role === 'assistant'}">
+          <!-- Assistant Message -->
+          <div *ngIf="msg.role === 'assistant'" class="flex items-start gap-3 max-w-[92%] md:max-w-[85%]">
+            <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+              <lucide-icon name="sparkles" [size]="14"></lucide-icon>
+            </div>
 
-          <!-- ASSISTANT -->
-          <div *ngIf="msg.role === 'assistant'" class="flex items-start gap-4 max-w-[85%] md:max-w-[75%]">
-            <div class="text-slate-800 dark:text-slate-200 text-sm sm:text-base leading-relaxed pt-1 sm:pt-2">
-              <div [innerHTML]="formatMessageContent(msg.content)" class="prose dark:prose-invert max-w-none prose-p:my-1 prose-a:text-slate-500 hover:prose-a:underline"></div>
+            <div class="space-y-2.5 min-w-0 flex-1">
+              <div class="ui-card px-4 py-3 text-[13.5px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+                <div [innerHTML]="formatMessageContent(msg.content)" class="max-w-none"></div>
+              </div>
+
+              <!-- Document Edit Card -->
+              <div *ngIf="msg.document" class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <lucide-icon name="file-text" [size]="14"></lucide-icon>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-emerald-950 dark:text-emerald-200 truncate">
+                      {{ msg.document.reference }}
+                      <span *ngIf="msg.document.version"> (v{{ msg.document.version }})</span>
+                    </div>
+                    <div class="text-[11px] text-emerald-700 dark:text-emerald-300 uppercase">{{ msg.document.kind }} updated</div>
+                  </div>
+                </div>
+                <a *ngIf="msg.document.download_url" [href]="msg.document.download_url" target="_blank" rel="noopener" class="btn-primary btn-sm bg-emerald-600 hover:bg-emerald-500 shrink-0">
+                  <lucide-icon name="download" [size]="13"></lucide-icon>
+                  <span>Download PDF</span>
+                </a>
+              </div>
+
+              <!-- Pending Apply Confirmation -->
+              <div *ngIf="msg.pending_confirmation && !msg.pending_dismissed" class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 space-y-2.5">
+                <div class="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
+                  <lucide-icon name="circle-alert" [size]="15" class="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"></lucide-icon>
+                  <div>
+                    <div class="font-semibold uppercase tracking-wider text-[10px] text-amber-700 dark:text-amber-300 mb-0.5">
+                      Confirmation Required ({{ msg.pending_confirmation.job_ids.length }} offer{{ msg.pending_confirmation.job_ids.length > 1 ? 's' : '' }})
+                    </div>
+                    <p class="leading-relaxed">{{ msg.pending_confirmation.summary }}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="confirmPendingApply(msg)"
+                    [disabled]="isLoadingChat"
+                    class="btn-primary btn-sm">
+                    <lucide-icon name="check" [size]="13"></lucide-icon>
+                    <span>Confirm &amp; Prepare</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cancelPendingApply(msg)"
+                    [disabled]="isLoadingChat"
+                    class="btn-secondary btn-sm">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+
+              <!-- Applications Outcomes -->
+              <div *ngIf="msg.applications?.length" class="space-y-2">
+                <div *ngFor="let app of msg.applications" class="ui-card p-3 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-zinc-900 dark:text-white truncate">
+                      {{ app.title || app.job_id || app.job_offer_id }}
+                      <span *ngIf="app.company" class="font-normal text-zinc-500"> — {{ app.company }}</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400 flex items-center gap-2 mt-0.5">
+                      <span class="badge-indigo">{{ app.application_status || app.status || 'prepared' }}</span>
+                      <span *ngIf="app.error" class="text-rose-600 dark:text-rose-400">{{ app.error }}</span>
+                    </div>
+                  </div>
+                  <a *ngIf="app.application_url" [href]="app.application_url" target="_blank" rel="noopener" class="btn-secondary btn-sm shrink-0">
+                    <span>Open URL</span>
+                    <lucide-icon name="external-link" [size]="12"></lucide-icon>
+                  </a>
+                </div>
+              </div>
+
+              <!-- Recommended Actions -->
+              <div *ngIf="msg.recommended_actions?.length" class="flex flex-wrap gap-2">
+                <ng-container *ngFor="let action of msg.recommended_actions">
+                  <div *ngIf="action.type === 'confirm_skill' && action.skill" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 text-xs">
+                    <span class="font-medium text-indigo-900 dark:text-indigo-200">{{ action.question || ('Use ' + action.skill + '?') }}</span>
+                    <button type="button" (click)="confirmSkillAction(action, true)" [disabled]="isLoadingChat" class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-semibold hover:bg-indigo-500">Yes</button>
+                    <button type="button" (click)="confirmSkillAction(action, false)" [disabled]="isLoadingChat" class="px-2 py-0.5 rounded bg-white dark:bg-white/10 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium">No</button>
+                  </div>
+
+                  <button
+                    *ngIf="action.type !== 'confirm_skill' && (action.question || action.reason)"
+                    type="button"
+                    (click)="focusReplyInput()"
+                    class="ui-card-interactive px-3 py-1.5 text-xs text-zinc-700 dark:text-zinc-200 text-left">
+                    {{ action.question || action.reason }}
+                  </button>
+                </ng-container>
+              </div>
             </div>
           </div>
 
-          <!-- UTILISATEUR -->
+          <!-- User Message -->
           <div *ngIf="msg.role === 'user'" class="max-w-[85%] md:max-w-[75%]">
-            <div class="inline-block text-left text-sm sm:text-base leading-relaxed bg-white dark:bg-[#1e1f26] text-slate-800 dark:text-slate-200 px-5 py-3 rounded-2xl rounded-tr-sm border border-slate-200 dark:border-white/5 shadow-sm font-medium">
+            <div class="inline-block text-left text-[13.5px] leading-relaxed bg-indigo-600 text-white px-3.5 py-2.5 rounded-xl rounded-tr-sm shadow-xs font-medium">
               <div [innerHTML]="formatMessageContent(msg.content)" class="max-w-none"></div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- LE COMPOSANT JOB-CAROUSEL EST INJECTÉ ICI -->
+      <!-- Pending User Message -->
+      <div *ngIf="pendingUserText" class="flex justify-end animate-fade-in">
+        <div class="max-w-[85%] md:max-w-[75%]">
+          <div class="inline-block text-left text-[13.5px] leading-relaxed bg-indigo-600/85 text-white px-3.5 py-2.5 rounded-xl rounded-tr-sm shadow-xs font-medium">
+            <div [innerHTML]="formatMessageContent(pendingUserText)" class="max-w-none"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Injected Job Carousel -->
       <ng-content select="[job-carousel]"></ng-content>
 
-      <div *ngIf="isLoadingChat" class="flex justify-start items-center space-x-2 text-xs text-slate-400 pt-2 animate-message">
-        <span class="w-2 h-2 rounded-full bg-slate-400 animate-ping"></span>
-        <span class="animate-pulse">Analyse de votre demande...</span>
+      <!-- Loading Indicator -->
+      <div *ngIf="isLoadingChat" class="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 font-medium py-1">
+        <lucide-icon name="loader-circle" [size]="14" class="animate-spin text-indigo-600 dark:text-indigo-400"></lucide-icon>
+        <span>Assistant is thinking...</span>
+      </div>
+
+      <!-- Error Banner -->
+      <div *ngIf="sendError" class="alert-error justify-between">
+        <div class="flex items-center gap-2">
+          <lucide-icon name="circle-alert" [size]="15" class="shrink-0"></lucide-icon>
+          <span>{{ sendError }}</span>
+        </div>
+        <button *ngIf="lastFailedPrompt" type="button" (click)="retryLastMessage()" class="btn-danger btn-sm shrink-0">
+          Retry
+        </button>
       </div>
 
     </ng-container>
 
   </main>
 
-
-  <!-- ========================================== -->
-  <!-- ZONE DE SAISIE BAS (Uniquement si messages)-->
-  <!-- ========================================== -->
+  <!-- Scroll to Bottom Button -->
   <div *ngIf="showScrollBottomButton" class="absolute bottom-20 left-1/2 -translate-x-1/2 z-30">
-    <button (click)="scrollToBottomSmooth()" class="w-9 h-9 rounded-full bg-white dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 shadow-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 flex items-center justify-center font-bold">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+    <button
+      type="button"
+      (click)="scrollToBottomSmooth()"
+      aria-label="Scroll to bottom"
+      class="w-8 h-8 rounded-full ui-card shadow-popover flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white transition-colors">
+      <lucide-icon name="chevron-down" [size]="15"></lucide-icon>
     </button>
   </div>
 
-  <div *ngIf="messages.length > 0" class="p-3 bg-slate-50 dark:bg-[#0e0e11] shrink-0 max-w-3xl mx-auto w-full animate-message">
-    <div class="bg-white dark:bg-[#1e1f26] border border-slate-200 dark:border-white/10 rounded-3xl px-4 py-2 flex items-center space-x-3 focus-within:ring-2 focus-within:ring-slate-500/20 shadow-sm min-h-[48px]">
-      <textarea
-        [(ngModel)]="userInput"
-        (input)="autoResizeInput($event)"
-        (keyup.enter)="sendMessage()"
-        rows="1"
-        placeholder="Ex: Je cherche un stage de Data Engineer à Paris..."
-        class="flex-1 bg-transparent text-slate-900 dark:text-white focus:outline-none text-xs sm:text-sm resize-none self-center max-h-32 overflow-y-auto no-scrollbar py-0 my-auto flex items-center"></textarea>
-      <button
-        (click)="sendMessage()"
-        [disabled]="isLoadingChat || !userInput.trim()"
-        class="p-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 disabled:opacity-20 text-white rounded-full transition-all">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-      </button>
+  <!-- Bottom Composer -->
+  <div *ngIf="messages.length > 0 || pendingUserText" class="px-4 py-3 bg-white/85 dark:bg-[#09090b]/85 backdrop-blur-md border-t border-zinc-200/80 dark:border-white/[0.08] shrink-0">
+    <div class="max-w-3xl mx-auto">
+      <div class="ui-card p-1.5 pl-3.5 flex items-end gap-2 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/15 transition-all">
+        <textarea
+          #chatInput
+          [(ngModel)]="userInput"
+          (input)="autoResizeInput($event)"
+          (keydown.enter)="onEnterKey($event)"
+          rows="1"
+          placeholder="Reply to AI Assistant (e.g. search jobs, edit CV_xxxxxx, or confirm)..."
+          class="flex-1 bg-transparent text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 text-[13px] resize-none max-h-32 overflow-y-auto no-scrollbar py-1.5"></textarea>
+
+        <button
+          type="button"
+          (click)="sendMessage()"
+          [disabled]="isLoadingChat || !userInput.trim()"
+          aria-label="Send message"
+          class="btn-primary h-8 w-8 p-0 shrink-0">
+          <lucide-icon name="send" [size]="14"></lucide-icon>
+        </button>
+      </div>
     </div>
   </div>
 

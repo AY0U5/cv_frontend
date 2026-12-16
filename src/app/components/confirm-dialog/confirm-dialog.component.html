@@ -1,0 +1,47 @@
+<div
+  *ngIf="open"
+  (click)="onCancel($event)"
+  class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/60 backdrop-blur-[2px] animate-fade-in"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="confirm-dialog-title">
+  <div
+    (click)="$event.stopPropagation()"
+    class="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-white/[0.1] rounded-xl max-w-sm w-full p-5 shadow-popover space-y-4 animate-slide-up">
+    <div class="flex items-start gap-3">
+      <div
+        class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border"
+        [ngClass]="variant === 'danger'
+          ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200/70 dark:border-rose-500/20'
+          : 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-500/20'">
+        <lucide-icon [name]="variant === 'danger' ? 'trash-2' : 'circle-alert'" [size]="17"></lucide-icon>
+      </div>
+      <div class="flex-1 min-w-0">
+        <h3 id="confirm-dialog-title" class="text-sm font-semibold text-zinc-950 dark:text-white">
+          {{ title }}
+        </h3>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
+          {{ message }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-1">
+      <button
+        type="button"
+        (click)="onCancel($event)"
+        [disabled]="isLoading"
+        class="btn-secondary btn-sm">
+        {{ cancelLabel }}
+      </button>
+      <button
+        type="button"
+        (click)="onConfirm($event)"
+        [disabled]="isLoading"
+        [ngClass]="variant === 'danger' ? 'btn-danger btn-sm' : 'btn-primary btn-sm'">
+        <lucide-icon *ngIf="isLoading" name="loader-circle" [size]="13" class="animate-spin"></lucide-icon>
+        <span>{{ confirmLabel }}</span>
+      </button>
+    </div>
+  </div>
+</div>

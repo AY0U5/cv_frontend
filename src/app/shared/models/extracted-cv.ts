@@ -1,32 +1,27 @@
-import {CvProfile} from "./cv-profile";
+import { CvProfile } from "./cv-profile";
+
+export interface ValidationIssue {
+  field: string;
+  message: string;
+  severity: string;
+}
+
+export interface ExtractionConfidenceScores {
+  contact?: number;
+  experience?: number;
+  education?: number;
+  projects?: number;
+  skills?: number;
+}
 
 export interface ExtractedCv {
-  status : string,
-  language : string,
-  detected_language : string,
-  cv_profile : CvProfile
-  confidence_scores : {
-    contact: number,
-    experience: number,
-    education : number,
-    projects : number,
-    skills : number
-  },
-  validation_issues : [
-    {
-      field : string,
-      message : string,
-      severity : string
-    }
-  ],
-  duplicates_removed : {}
-  sections_detected : [
-    {
-      summary : string,
-      experience : string,
-      education : string,
-      skills : string
-    }
-  ],
-  message :string
+  status: string;
+  language: string;
+  detected_language?: string | null;
+  cv_profile: CvProfile;
+  confidence_scores: ExtractionConfidenceScores;
+  validation_issues?: ValidationIssue[];
+  duplicates_removed?: Record<string, number>;
+  sections_detected?: string[];
+  message?: string | null;
 }

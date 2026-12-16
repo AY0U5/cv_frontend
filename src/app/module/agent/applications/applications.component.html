@@ -1,0 +1,197 @@
+<div class="app-shell">
+
+  <app-sidebar
+    [isMobileOpen]="layout.isMobileOpen"
+    [isCollapsed]="layout.isCollapsed"
+    (closeMobile)="layout.closeMobile()"
+    (toggleCollapse)="layout.toggleCollapse()">
+  </app-sidebar>
+
+  <div class="app-main">
+    <app-page-header
+      title="Applications"
+      subtitle="Track prepared applications and finalize submissions on external company portals"
+      icon="send">
+      <button type="button" (click)="loadApplications()" class="btn-secondary btn-sm">
+        <lucide-icon name="refresh-cw" [size]="13" [class.animate-spin]="isLoading"></lucide-icon>
+        <span class="hidden sm:inline">Refresh</span>
+      </button>
+      <a routerLink="/agent/jobs" class="btn-primary btn-sm">
+        <lucide-icon name="briefcase-business" [size]="13"></lucide-icon>
+        <span>Job Matches</span>
+      </a>
+    </app-page-header>
+
+    <main class="app-scroll">
+      <div class="max-w-6xl mx-auto space-y-5">
+
+        <!-- Filter Bar -->
+        <div class="ui-card p-3 sm:p-4 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <lucide-icon name="search" [size]="14" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></lucide-icon>
+            <input
+              [(ngModel)]="searchQuery"
+              type="text"
+              placeholder="Filter by role or company..."
+              aria-label="Filter applications"
+              class="form-input pl-9">
+          </div>
+
+          <select [(ngModel)]="statusFilter" aria-label="Status filter" class="form-select sm:w-48">
+            <option value="">All statuses</option>
+            <option value="prepared">Prepared</option>
+            <option value="manual_required">Manual Required</option>
+            <option value="requires_user_action">Action Required</option>
+            <option value="unavailable">Unavailable</option>
+            <option value="failed">Failed</option>
+          </select>
+        </div>
+
+        <!-- Loading -->
+        <div *ngIf="isLoading" class="space-y-2.5">
+          <div *ngFor="let i of [1,2,3,4]" class="h-14 ui-card animate-pulse"></div>
+        </div>
+
+        <!-- Error -->
+        <div *ngIf="!isLoading && errorMessage" class="alert-error justify-between">
+          <div class="flex items-center gap-2">
+            <lucide-icon name="circle-alert" [size]="15"></lucide-icon>
+            <span>{{ errorMessage }}</span>
+          </div>
+          <button type="button" (click)="loadApplications()" class="btn-secondary btn-sm">Retry</button>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading && !errorMessage && filteredApplications.length === 0" class="ui-card empty-state">
+          <div class="empty-state-icon">
+            <lucide-icon name="send" [size]="20"></lucide-icon>
+          </div>
+          <h3 class="empty-state-title">No applications found</h3>
+          <p class="empty-state-text">
+            {{ applications.length === 0
+              ? 'Prepared applications from Job Matches or the AI Assistant appear here with their external apply link.'
+              : 'No applications match your current filters.' }}
+          </p>
+          <a routerLink="/agent/jobs" class="btn-primary btn-sm">Browse Job Matches</a>
+        </div>
+
+        <!-- Applications Table -->
+        <div *ngIf="!isLoading && !errorMessage && filteredApplications.length > 0" class="ui-card overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-[13px] whitespace-nowrap">
+              <thead class="bg-zinc-50 dark:bg-white/[0.03] border-b border-zinc-200/80 dark:border-white/[0.08] text-zinc-500 dark:text-zinc-400 font-medium text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th class="px-5 py-3">Position</th>
+                  <th class="px-5 py-3">Company</th>
+                  <th class="px-5 py-3">Status</th>
+                  <th class="px-5 py-3">Match</th>
+                  <th class="px-5 py-3">Created</th>
+                  <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
+                <tr *ngFor="let app of filteredApplications" class="hover:bg-zinc-50/70 dark:hover:bg-white/[0.02] transition-colors">
+                  <td class="px-5 py-3.5 font-medium text-zinc-950 dark:text-zinc-100 truncate max-w-[260px]" [title]="app.job_title">
+                    <button type="button" (click)="openDetail(app)" class="hover:text-indigo-600 dark:hover:text-indigo-400 text-left truncate max-w-full">
+                      {{ app.job_title || 'Untitled Position' }}
+                    </button>
+                  </td>
+                  <td class="px-5 py-3.5 text-zinc-600 dark:text-zinc-300">{{ app.company || app.company_name || '—' }}</td>
+                  <td class="px-5 py-3.5">
+                    <span [ngClass]="getStatusConfig(app.status).classes">
+                      {{ getStatusConfig(app.status).label }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 tabular-nums text-zinc-600 dark:text-zinc-300">
+                    {{ app.match_score != null ? ((app.match_score <= 1 ? app.match_score * 100 : app.match_score) | number:'1.0-0') + '%' : '—' }}
+                  </td>
+                  <td class="px-5 py-3.5 text-zinc-500 dark:text-zinc-400 text-xs tabular-nums">
+                    {{ app.created_at | date:'mediumDate' }}
+                  </td>
+                  <td class="px-5 py-3.5 text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" (click)="openDetail(app)" class="btn-secondary btn-sm">Details</button>
+                      <a
+                        *ngIf="app.application_url || app.job_url"
+                        [href]="app.application_url || app.job_url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="btn-primary btn-sm">
+                        <span>Open</span>
+                        <lucide-icon name="external-link" [size]="12"></lucide-icon>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Application Detail Drawer -->
+    <div
+      *ngIf="selectedApplication"
+      (click)="closeDetail()"
+      class="fixed inset-0 z-50 flex justify-end bg-zinc-950/50 backdrop-blur-[2px] animate-fade-in">
+      <div
+        (click)="$event.stopPropagation()"
+        class="w-full max-w-md h-full bg-white dark:bg-[#111114] border-l border-zinc-200 dark:border-white/[0.08] shadow-popover flex flex-col animate-slide-left">
+        <div class="h-14 px-5 border-b border-zinc-200/80 dark:border-white/[0.08] flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Application Details</span>
+          <button type="button" (click)="closeDetail()" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
+            <lucide-icon name="x" [size]="16"></lucide-icon>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 space-y-4">
+          <div *ngIf="isLoadingDetail" class="flex items-center gap-2 text-xs text-zinc-400">
+            <lucide-icon name="loader-circle" [size]="14" class="animate-spin"></lucide-icon>
+            <span>Loading details...</span>
+          </div>
+
+          <div>
+            <h2 class="text-base font-semibold text-zinc-950 dark:text-white">{{ selectedApplication.job_title }}</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ selectedApplication.company || selectedApplication.company_name }}</p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <span [ngClass]="getStatusConfig(selectedApplication.status).classes">
+              {{ getStatusConfig(selectedApplication.status).label }}
+            </span>
+            <span *ngIf="selectedApplication.match_score != null" class="badge-indigo tabular-nums">
+              Match: {{ (selectedApplication.match_score <= 1 ? selectedApplication.match_score * 100 : selectedApplication.match_score) | number:'1.0-0' }}%
+            </span>
+          </div>
+
+          <div *ngIf="selectedApplication.missing_skills?.length" class="ui-panel-muted p-3.5 space-y-2">
+            <div class="form-label mb-0">Missing Skills</div>
+            <div class="flex flex-wrap gap-1.5">
+              <span *ngFor="let sk of selectedApplication.missing_skills" class="badge-rose">{{ sk }}</span>
+            </div>
+          </div>
+
+          <div *ngIf="selectedApplication.context?.notes" class="ui-panel-muted p-3.5 space-y-1">
+            <div class="form-label mb-0">Candidate Notes</div>
+            <p class="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">{{ selectedApplication.context.notes }}</p>
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-zinc-200/80 dark:border-white/[0.08] flex justify-end gap-2">
+          <button type="button" (click)="closeDetail()" class="btn-secondary btn-sm">Close</button>
+          <a
+            *ngIf="selectedApplication.application_url || selectedApplication.job_url"
+            [href]="selectedApplication.application_url || selectedApplication.job_url"
+            target="_blank"
+            rel="noopener"
+            class="btn-primary btn-sm">
+            <span>Finalize on Company Site</span>
+            <lucide-icon name="external-link" [size]="13"></lucide-icon>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

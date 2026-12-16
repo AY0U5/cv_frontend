@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from "@angular/forms";
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TranslateService } from "@ngx-translate/core";
-import { ThemeService } from "../../shared/services/theme.service";
-import {AuthService} from "../../shared/services/auth.service";
+import { TranslateService } from '@ngx-translate/core';
+import { ThemeService } from '../../shared/services/theme.service';
+import { AuthService } from '../../shared/services/auth.service';
 
 @Component({
   selector: 'app-login',
@@ -16,7 +16,7 @@ export class LoginComponent {
 
   currentLang: string = 'fr';
   isForgotPasswordMode: boolean = false;
-  resetStep: 1 | 2 = 1; // Étape 1: Demande du code / Étape 2: Saisie du code + nouveau mot de passe
+  resetStep: 1 | 2 = 1;
   showPassword: boolean = false;
 
   isLoading: boolean = false;
@@ -63,7 +63,6 @@ export class LoginComponent {
     this.errorMessage = null;
     this.successMessage = null;
 
-    // Transférer l'email saisi vers le formulaire de réinitialisation si présent
     const emailValue = this.loginForm.get('email')?.value;
     if (emailValue) {
       this.resetPasswordForm.patchValue({ email: emailValue });
@@ -85,12 +84,14 @@ export class LoginComponent {
         if (response?.access_token) {
           localStorage.setItem('access_token', response.access_token);
         }
-        this.router.navigate(['/builder']);
+        this.router.navigate(['/agent']);
       },
       error: (err) => {
         this.isLoading = false;
         if (err.status === 401) {
           this.errorMessage = this.translate.instant('AUTH.INVALID_CREDENTIALS');
+        } else if (err.status === 403 && err.error?.code === 'account_disabled') {
+          this.errorMessage = err.error?.message || 'This account is deactivated.';
         } else {
           this.errorMessage = err.error?.message || this.translate.instant('AUTH.GENERIC_ERROR');
         }
@@ -98,7 +99,6 @@ export class LoginComponent {
     });
   }
 
-  // --- Étape 1 : Demande d'envoi du code à 6 chiffres par e-mail ---
   onRequestResetCode(): void {
     const emailControl = this.resetPasswordForm.get('email');
     if (!emailControl?.value || emailControl.invalid) {
@@ -112,10 +112,9 @@ export class LoginComponent {
     this.authService.forgotPassword(emailControl.value).subscribe({
       next: (response) => {
         this.isLoading = false;
-        this.resetStep = 2; // Passer à l'étape de saisie du code
+        this.resetStep = 2;
         this.successMessage = this.translate.instant('AUTH.RESET_CODE_SENT');
 
-        // Mode développement : pré-remplir le code si renvoyé par le backend
         if (response?.reset_code) {
           this.resetPasswordForm.patchValue({ code: response.reset_code });
         }
@@ -127,7 +126,6 @@ export class LoginComponent {
     });
   }
 
-  // --- Étape 2 : Confirmation du code et enregistrement du nouveau mot de passe ---
   onConfirmResetPassword(): void {
     if (this.resetPasswordForm.invalid) {
       this.resetPasswordForm.markAllAsTouched();

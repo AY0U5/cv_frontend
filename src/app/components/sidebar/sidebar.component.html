@@ -1,104 +1,211 @@
-<!-- Overlay sombre pour mobile -->
+<!-- Mobile Overlay -->
 <div
   *ngIf="isMobileOpen"
   (click)="onCloseMobile()"
-  class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 md:hidden transition-opacity">
+  class="fixed inset-0 z-40 bg-zinc-950/50 backdrop-blur-[2px] md:hidden transition-opacity">
 </div>
 
-<!-- Conteneur Sidebar -->
+<!-- Sidebar -->
 <aside
-  class="fixed md:relative z-50 h-full flex flex-col justify-between shrink-0 transition-all duration-300 ease-in-out"
+  class="fixed md:relative inset-y-0 left-0 z-50 h-screen shrink-0
+         flex flex-col overflow-hidden
+         bg-white dark:bg-[#0c0c0f]
+         border-r border-zinc-200/80 dark:border-white/[0.08]
+         text-zinc-700 dark:text-zinc-300
+         transition-[width,transform] duration-200 ease-out select-none"
   [ngClass]="{
     '-translate-x-full md:translate-x-0': !isMobileOpen,
     'translate-x-0': isMobileOpen,
-    'w-64 bg-white dark:bg-[#131318] border-r border-slate-200 dark:border-white/5': !isCollapsed || isMobileOpen,
-    'w-20 bg-slate-50 dark:bg-[#0e0e11] border-none': isCollapsed && !isMobileOpen
+    'w-[244px]': !isCollapsed || isMobileOpen,
+    'w-[64px]': isCollapsed && !isMobileOpen
   }">
 
-  <div class="p-4 space-y-4 overflow-hidden">
+  <div class="flex flex-col flex-1 min-h-0">
 
-    <!-- EN-TÊTE SIDEBAR : Logo & Toggle -->
-    <div class="flex items-center w-full mb-6 min-h-[32px]" [ngClass]="{'justify-between px-2': !isCollapsed || isMobileOpen, 'justify-center': isCollapsed && !isMobileOpen}">
+    <!-- HEADER / BRAND -->
+    <div
+      class="h-14 shrink-0 flex items-center px-3.5 border-b border-zinc-200/70 dark:border-white/[0.06]"
+      [ngClass]="{
+        'justify-between': !isCollapsed || isMobileOpen,
+        'justify-center': isCollapsed && !isMobileOpen
+      }">
 
-      <!-- État Ouvert : Lien Accueil + Bouton Réduire -->
       <ng-container *ngIf="!isCollapsed || isMobileOpen">
-        <a routerLink="/" class="text-lg font-bold tracking-tight flex items-center gap-2.5">
-          <div class="w-7 h-7 shrink-0 rounded-lg bg-gradient-to-tr from-sky-400 via-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs shadow-md shadow-sky-500/10">
-            ✨
+        <a
+          routerLink="/agent"
+          (click)="onCloseMobile()"
+          class="flex items-center gap-2.5 px-1 py-1 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/[0.05] transition-colors">
+          <div class="w-7 h-7 shrink-0 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+            <lucide-icon name="sparkles" [size]="15"></lucide-icon>
           </div>
-          <span class="text-slate-900 dark:text-white font-semibold whitespace-nowrap">
-            CV<span class="text-sky-500 dark:text-sky-400">Craft</span>
-          </span>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-sm font-bold tracking-tight text-zinc-950 dark:text-white">CVCraft</span>
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-white/[0.07] text-zinc-500 dark:text-zinc-400">Studio</span>
+          </div>
         </a>
 
-        <!-- Bouton Réduire -->
         <button
+          type="button"
           (click)="onToggleCollapse()"
-          class="hidden md:flex items-center justify-center w-7 h-7 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:text-slate-200 dark:hover:bg-white/10 transition-colors">
-          <span class="text-xl font-bold leading-none mt-[-2px]">«</span>
+          aria-label="Collapse sidebar"
+          class="hidden md:flex w-7 h-7 items-center justify-center rounded-md text-zinc-400 hover:text-zinc-700 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors">
+          <lucide-icon name="panel-left-close" [size]="16"></lucide-icon>
         </button>
       </ng-container>
 
-      <!-- État Réduit : Logo cliquable devenant Bouton Ouvrir -->
       <ng-container *ngIf="isCollapsed && !isMobileOpen">
         <button
+          type="button"
           (click)="onToggleCollapse()"
-          class="group relative w-8 h-8 shrink-0 rounded-xl bg-gradient-to-tr from-sky-400 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-md shadow-sky-500/10 transition-all overflow-hidden cursor-pointer hover:scale-105 active:scale-95">
-          <span class="absolute inset-0 flex items-center justify-center text-sm transition-all duration-300 group-hover:opacity-0 group-hover:scale-50">✨</span>
-          <span class="absolute inset-0 flex items-center justify-center text-xl font-black opacity-0 scale-150 transition-all duration-300 group-hover:opacity-100 group-hover:scale-100 mt-[-2px]">»</span>
+          aria-label="Expand sidebar"
+          title="Expand sidebar"
+          class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white flex items-center justify-center transition-colors">
+          <lucide-icon name="panel-left-open" [size]="16"></lucide-icon>
         </button>
       </ng-container>
 
     </div>
 
-    <!-- Bouton Nouvelle Discussion -->
-    <button class="w-full flex items-center justify-center md:justify-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 transition-all">
-      <span class="text-base shrink-0">➕</span>
-      <span *ngIf="!isCollapsed || isMobileOpen" class="whitespace-nowrap">Nouvelle discussion</span>
-    </button>
+    <!-- NAVIGATION -->
+    <nav class="flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-4 space-y-5" aria-label="Primary navigation">
 
-    <!-- Menu Principal (Visible même réduit) -->
-    <div class="pt-2">
-      <p *ngIf="!isCollapsed || isMobileOpen" class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Navigation</p>
-      <div class="space-y-1">
+      <!-- Workspace -->
+      <div>
+        <div
+          *ngIf="!isCollapsed || isMobileOpen"
+          class="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+          Workspace
+        </div>
 
-        <!-- Lien Éditeur de CV -->
-        <a routerLink="/agent/cv-builder"
-           routerLinkActive="bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400"
-           class="w-full flex items-center justify-center md:justify-start gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-all">
-          <span class="text-base shrink-0">📝</span>
-          <span *ngIf="!isCollapsed || isMobileOpen" class="whitespace-nowrap">Éditeur de CV</span>
-        </a>
-
-        <!-- Lien Archive (Optionnel pour plus tard) -->
-        <a routerLink="/documents"
-           routerLinkActive="bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400"
-           class="w-full flex items-center justify-center md:justify-start gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 transition-all">
-          <span class="text-base shrink-0">📁</span>
-          <span *ngIf="!isCollapsed || isMobileOpen" class="whitespace-nowrap">Mes Documents</span>
-        </a>
+        <div class="space-y-0.5">
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent', exact: true, icon: 'layout-dashboard', label: 'Dashboard' }"></ng-container>
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent/chat', exact: false, icon: 'wand-sparkles', label: 'AI Assistant' }"></ng-container>
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent/cv-builder', exact: false, icon: 'file-text', label: 'CV Builder' }"></ng-container>
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent/letter-builder', exact: false, icon: 'mail', label: 'Cover Letter' }"></ng-container>
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent/documents', exact: false, icon: 'folder-open', label: 'Documents' }"></ng-container>
+        </div>
       </div>
+
+      <!-- Career Hub -->
+      <div>
+        <div
+          *ngIf="!isCollapsed || isMobileOpen"
+          class="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+          Career Hub
+        </div>
+
+        <div class="space-y-0.5">
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent/jobs', exact: false, icon: 'briefcase-business', label: 'Job Matches' }"></ng-container>
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent/applications', exact: false, icon: 'send', label: 'Applications' }"></ng-container>
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent/saved-jobs', exact: false, icon: 'bookmark', label: 'Saved Jobs' }"></ng-container>
+          <ng-container *ngTemplateOutlet="navItem; context: { link: '/agent/profile', exact: false, icon: 'user-round', label: 'Search Profile' }"></ng-container>
+        </div>
+      </div>
+
+      <ng-template #navItem let-link="link" let-exact="exact" let-icon="icon" let-label="label">
+        <a
+          [routerLink]="link"
+          (click)="onCloseMobile()"
+          [routerLinkActiveOptions]="{exact: exact}"
+          routerLinkActive="bg-zinc-100/90 dark:bg-white/[0.08] text-zinc-950 dark:text-white font-medium"
+          #rla="routerLinkActive"
+          class="group relative flex items-center w-full h-9 px-2.5 rounded-lg gap-2.5
+                 text-[13px] text-zinc-600 dark:text-zinc-400
+                 hover:bg-zinc-100/60 dark:hover:bg-white/[0.04]
+                 hover:text-zinc-900 dark:hover:text-zinc-100
+                 transition-colors duration-150"
+          [ngClass]="{ 'justify-center px-0': isCollapsed && !isMobileOpen }">
+
+          <span
+            *ngIf="rla.isActive"
+            class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full bg-indigo-600 dark:bg-indigo-400">
+          </span>
+
+          <span
+            class="w-4 h-4 shrink-0 flex items-center justify-center transition-colors"
+            [ngClass]="rla.isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'">
+            <lucide-icon [name]="icon" [size]="16" [strokeWidth]="rla.isActive ? 2.1 : 1.75"></lucide-icon>
+          </span>
+
+          <span *ngIf="!isCollapsed || isMobileOpen" class="flex-1 min-w-0 truncate">
+            {{ label }}
+          </span>
+
+          <span
+            *ngIf="isCollapsed && !isMobileOpen"
+            class="pointer-events-none absolute left-[calc(100%+10px)] z-[100]
+                   px-2.5 py-1 rounded-md
+                   bg-zinc-900 dark:bg-zinc-100
+                   text-white dark:text-zinc-950
+                   text-[11px] font-medium whitespace-nowrap
+                   opacity-0 translate-x-1
+                   group-hover:opacity-100 group-hover:translate-x-0
+                   transition-all duration-150 shadow-popover">
+            {{ label }}
+          </span>
+        </a>
+      </ng-template>
+
+    </nav>
+
+    <!-- FOOTER / PREFERENCES & ACCOUNT -->
+    <div class="shrink-0 p-2.5 border-t border-zinc-200/70 dark:border-white/[0.06] space-y-1.5">
+
+      <!-- Theme & Language Controls -->
+      <div class="flex items-center gap-1" [ngClass]="{ 'flex-col': isCollapsed && !isMobileOpen }">
+        <button
+          type="button"
+          (click)="themeService.toggleTheme()"
+          class="flex-1 flex items-center h-8 px-2.5 rounded-lg gap-2 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05] hover:text-zinc-900 dark:hover:text-white transition-colors"
+          [ngClass]="{ 'justify-center px-0 w-full': isCollapsed && !isMobileOpen }"
+          [title]="themeService.isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+          <lucide-icon [name]="themeService.isDark ? 'sun' : 'moon'" [size]="15"></lucide-icon>
+          <span *ngIf="!isCollapsed || isMobileOpen" class="truncate">{{ themeService.isDark ? 'Light' : 'Dark' }}</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="switchLang()"
+          class="h-8 px-2.5 rounded-lg text-[11px] font-semibold uppercase tracking-wider text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.05] hover:text-zinc-900 dark:hover:text-white transition-colors"
+          [ngClass]="{ 'w-full flex items-center justify-center': isCollapsed && !isMobileOpen }"
+          title="Switch interface language">
+          {{ currentLang }}
+        </button>
+      </div>
+
+      <!-- User Profile Row -->
+      <div
+        *ngIf="user"
+        class="flex items-center gap-2.5 p-1.5 rounded-lg bg-zinc-50 dark:bg-white/[0.03] border border-zinc-200/60 dark:border-white/[0.06]"
+        [ngClass]="{ 'justify-center p-1': isCollapsed && !isMobileOpen }">
+
+        <div
+          class="w-7 h-7 shrink-0 rounded-md bg-indigo-600 text-white flex items-center justify-center text-[11px] font-semibold"
+          [title]="user.email">
+          {{ (user.email?.charAt(0) || 'U') | uppercase }}
+        </div>
+
+        <div *ngIf="!isCollapsed || isMobileOpen" class="flex-1 min-w-0">
+          <div class="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate" [title]="user.email">
+            {{ user.email }}
+          </div>
+          <div class="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">
+            Active account
+          </div>
+        </div>
+
+        <button
+          *ngIf="!isCollapsed || isMobileOpen"
+          type="button"
+          (click)="logout()"
+          title="Sign out"
+          aria-label="Sign out"
+          class="w-7 h-7 shrink-0 flex items-center justify-center rounded-md text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+          <lucide-icon name="log-out" [size]="14"></lucide-icon>
+        </button>
+      </div>
+
     </div>
 
-    <!-- Historique -->
-    <div *ngIf="!isCollapsed || isMobileOpen" class="pt-4 whitespace-nowrap">
-      <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Activités récentes</p>
-      <div class="space-y-1">
-        <button class="w-full text-left px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 truncate flex items-center gap-2">
-          <span>💬</span> Recherche Stage Data Engineer
-        </button>
-        <button class="w-full text-left px-3 py-2 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5 truncate flex items-center gap-2">
-          <span>📄</span> Génération CV Full Stack
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bouton Créer CV (Bas de page) -->
-  <div class="p-4 border-t border-slate-200 dark:border-white/5 space-y-3" [ngClass]="{'border-transparent dark:border-transparent': isCollapsed && !isMobileOpen}">
-    <a routerLink="/builder" class="w-full flex items-center justify-center md:justify-start gap-2 px-3.5 py-2.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-xs font-bold transition-all">
-      <span class="shrink-0">📄</span>
-      <span *ngIf="!isCollapsed || isMobileOpen" class="whitespace-nowrap">{{ 'NAV.CREATE_CV' | translate }}</span>
-    </a>
   </div>
 </aside>

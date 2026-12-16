@@ -1,10 +1,24 @@
 {
+  "APP": {
+    "NAME": "CVCraft",
+    "TAGLINE": "AI Career Assistant"
+  },
+  "NAV": {
+    "DASHBOARD": "Dashboard",
+    "AI_ASSISTANT": "AI Assistant",
+    "CV_BUILDER": "CV Builder",
+    "LETTER_BUILDER": "Cover Letter",
+    "JOB_SEARCH": "Job Search",
+    "SAVED_JOBS": "Saved Jobs",
+    "APPLICATIONS": "Applications",
+    "DOCUMENTS": "Documents",
+    "PROFILE": "Search Profile",
+    "LOGOUT": "Log Out",
+    "CREATE_CV": "Get Started"
+  },
   "HERO": {
     "SIMPLE_TITLE": "Pro Resume Builder",
     "SIMPLE_SUBTITLE": "Create your resume easily in just a few clicks."
-  },
-  "NAV": {
-    "CREATE_CV": "Get Started"
   },
   "AUTH": {
     "SIGN_IN": "Sign In",
@@ -40,5 +54,25 @@
     "EMAIL_ALREADY_EXISTS": "An account already exists with this email address.",
     "INVALID_REGISTER_PASSWORD": "At least 8 characters, containing at least 1 letter and 1 number",
     "PASSWORD_MISMATCH": "Passwords do not match"
+  },
+  "COMMON": {
+    "SAVE": "Save",
+    "CANCEL": "Cancel",
+    "DELETE": "Delete",
+    "DOWNLOAD": "Download",
+    "SEARCH": "Search",
+    "APPLY": "Apply Now",
+    "TRY_AGAIN": "Try Again",
+    "LOADING": "Loading...",
+    "SUCCESS": "Success",
+    "ERROR": "Error",
+    "SCROLL_HINT": "Scroll horizontally"
+  },
+  "JOBS": {
+    "SEARCHING": "Searching for opportunities...",
+    "MATCHING_TITLE": "Matching Opportunities",
+    "SAVE": "Save",
+    "SAVED": "Saved",
+    "APPLY": "Apply"
   }
 }

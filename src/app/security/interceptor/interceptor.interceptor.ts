@@ -24,7 +24,7 @@ export class AuthInterceptor implements HttpInterceptor {
     // 1. Récupération du jeton (Uniquement côté navigateur pour supporter le SSR)
     let token = null;
     if (isPlatformBrowser(this.platformId)) {
-      token = localStorage.getItem('token');
+      token = localStorage.getItem('access_token');
     }
 
     // 2. Cloner la requête pour injecter l'en-tête d'autorisation
@@ -42,7 +42,7 @@ export class AuthInterceptor implements HttpInterceptor {
         if (error.status === 401) {
           // Nettoyage du token invalide
           if (isPlatformBrowser(this.platformId)) {
-            localStorage.removeItem('token');
+            localStorage.removeItem('access_token');
           }
           // Redirection vers la page de connexion
           this.router.navigate(['/sign-in']);
